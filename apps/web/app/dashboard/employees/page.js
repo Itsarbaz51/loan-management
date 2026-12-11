@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -58,14 +57,12 @@ export default function EmployeesPage() {
   const [formError, setFormError] = useState("");
   const [updatingId, setUpdatingId] = useState(null);
 
-  // Load employees
   const loadEmployees = async () => {
     try {
       setLoading(true);
       setError("");
 
       const result = await api("/users");
-
       setEmployees(Array.isArray(result.data) ? result.data : []);
     } catch (err) {
       setError(err.message || "Unable to load employees.");
@@ -78,45 +75,41 @@ export default function EmployeesPage() {
     loadEmployees();
   }, []);
 
-  // Summary
   const activeEmployees = employees.filter(
-    (employee) => employee.isActive
+    (employee) => employee.isActive,
   ).length;
 
   const inactiveEmployees = employees.length - activeEmployees;
 
-  const uniqueRoles = new Set(
-    employees.map((employee) => employee.role)
-  ).size;
+  const uniqueRoles = new Set(employees.map((employee) => employee.role)).size;
 
   const summaryCards = [
     {
       title: "Total Employees",
       value: employees.length,
       icon: Users,
-      color: "bg-blue-50 text-blue-600",
+      color: "bg-primary/10 text-primary",
     },
     {
       title: "Active Employees",
       value: activeEmployees,
       icon: UserCheck,
-      color: "bg-emerald-50 text-emerald-600",
+      color: "bg-primary/10 text-primary",
     },
     {
       title: "Inactive Employees",
       value: inactiveEmployees,
-      icon: UserX,
-      color: "bg-rose-50 text-rose-600",
+      icon: "inactive",
+      color: "bg-destructive/10 text-destructive",
     },
     {
       title: "Employee Roles",
       value: uniqueRoles,
       icon: BriefcaseBusiness,
-      color: "bg-violet-50 text-violet-600",
+      color: "bg-chart-2/10 text-chart-2",
     },
   ];
 
-  // Search and filters
   const filteredEmployees = useMemo(() => {
     return employees.filter((employee) => {
       const searchText = search.toLowerCase().trim();
@@ -128,8 +121,7 @@ export default function EmployeesPage() {
         employee.phone?.toLowerCase().includes(searchText) ||
         employee.employeeId?.toLowerCase().includes(searchText);
 
-      const matchesRole =
-        roleFilter === "ALL" || employee.role === roleFilter;
+      const matchesRole = roleFilter === "ALL" || employee.role === roleFilter;
 
       const matchesStatus =
         statusFilter === "ALL" ||
@@ -142,19 +134,18 @@ export default function EmployeesPage() {
 
   const totalPages = Math.max(
     1,
-    Math.ceil(filteredEmployees.length / PAGE_SIZE)
+    Math.ceil(filteredEmployees.length / PAGE_SIZE),
   );
 
   const paginatedEmployees = filteredEmployees.slice(
     (page - 1) * PAGE_SIZE,
-    page * PAGE_SIZE
+    page * PAGE_SIZE,
   );
 
   useEffect(() => {
     setPage(1);
   }, [search, roleFilter, statusFilter]);
 
-  // Modal controls
   const openAddModal = () => {
     setSelectedEmployee(null);
     setFormError("");
@@ -175,15 +166,13 @@ export default function EmployeesPage() {
     setFormError("");
   };
 
-  // Create / Update
   const handleEmployeeSubmit = async (data) => {
     try {
       setFormSaving(true);
       setFormError("");
 
       if (selectedEmployee) {
-        const employeeId =
-          selectedEmployee._id || selectedEmployee.id;
+        const employeeId = selectedEmployee._id || selectedEmployee.id;
 
         await api(`/users/${employeeId}`, {
           method: "PATCH",
@@ -201,22 +190,18 @@ export default function EmployeesPage() {
 
       await loadEmployees();
     } catch (err) {
-      setFormError(
-        err.message || "Unable to save employee details."
-      );
+      setFormError(err.message || "Unable to save employee details.");
     } finally {
       setFormSaving(false);
     }
   };
 
-  // Activate / Deactivate
   const handleStatusChange = async (employee) => {
     const employeeId = employee._id || employee.id;
-
     const action = employee.isActive ? "deactivate" : "activate";
 
     const confirmed = window.confirm(
-      `Are you sure you want to ${action} ${employee.name}?`
+      `Are you sure you want to ${action} ${employee.name}?`,
     );
 
     if (!confirmed) return;
@@ -242,24 +227,21 @@ export default function EmployeesPage() {
 
   return (
     <>
-      <div className="space-y-7 pb-8">
-
+      <div className="space-y-7 pb-8 text-foreground">
         {/* Page Heading */}
         <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <div className="mb-2 flex items-center gap-2 text-xs text-slate-400">
+            <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
               <span>Management</span>
               <span>/</span>
-              <span className="font-medium text-blue-600">
-                Employees
-              </span>
+              <span className="font-semibold text-primary">Employees</span>
             </div>
 
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">
               Employee Management
             </h1>
 
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-muted-foreground">
               Manage your workforce, employee accounts and access roles.
             </p>
           </div>
@@ -267,7 +249,7 @@ export default function EmployeesPage() {
           <button
             type="button"
             onClick={openAddModal}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-100 transition hover:bg-blue-700 active:scale-[0.98]"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/15 transition hover:opacity-90 active:scale-[0.98]"
           >
             <UserPlus size={18} />
             Add Employee
@@ -277,20 +259,20 @@ export default function EmployeesPage() {
         {/* Summary Cards */}
         <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {summaryCards.map((card) => {
-            const Icon = card.icon;
+            const Icon = card.icon === "inactive" ? UserX : card.icon;
 
             return (
               <div
                 key={card.title}
-                className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+                className="rounded-2xl border border-border bg-card p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
               >
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium text-slate-500">
+                    <p className="text-sm font-medium text-muted-foreground">
                       {card.title}
                     </p>
 
-                    <h2 className="mt-3 text-3xl font-bold text-slate-900">
+                    <h2 className="mt-3 text-3xl font-bold text-card-foreground">
                       {loading ? "—" : card.value}
                     </h2>
                   </div>
@@ -306,27 +288,24 @@ export default function EmployeesPage() {
 
         {/* Error */}
         {error && (
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
             <span>{error}</span>
 
-            <button
-              onClick={loadEmployees}
-              className="font-semibold underline"
-            >
+            <button onClick={loadEmployees} className="font-semibold underline">
               Retry
             </button>
           </div>
         )}
 
         {/* Employee Table */}
-        <section className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
-          <div className="flex flex-col justify-between gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:p-6">
+        <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+          <div className="flex flex-col justify-between gap-3 border-b border-border p-5 sm:flex-row sm:items-center sm:p-6">
             <div>
-              <h2 className="text-lg font-bold text-slate-800">
+              <h2 className="text-lg font-bold text-card-foreground">
                 All Employees
               </h2>
 
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-1 text-xs text-muted-foreground">
                 View and manage registered employees
               </p>
             </div>
@@ -334,22 +313,19 @@ export default function EmployeesPage() {
             <button
               onClick={loadEmployees}
               disabled={loading}
-              className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium text-muted-foreground transition hover:bg-accent hover:text-accent-foreground disabled:opacity-50"
             >
-              <RefreshCw
-                size={15}
-                className={loading ? "animate-spin" : ""}
-              />
+              <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
               Refresh
             </button>
           </div>
 
           {/* Filters */}
-          <div className="grid grid-cols-1 gap-3 border-b border-slate-100 bg-slate-50/60 p-5 lg:grid-cols-[1fr_220px_190px]">
+          <div className="grid grid-cols-1 gap-3 border-b border-border bg-muted/50 p-5 lg:grid-cols-[1fr_220px_190px]">
             <div className="relative">
               <Search
                 size={18}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
               />
 
               <input
@@ -357,20 +333,20 @@ export default function EmployeesPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search name, email, phone or employee ID..."
-                className="h-11 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 text-sm outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-50"
+                className="h-11 w-full rounded-xl border border-input bg-background pl-10 pr-4 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-ring focus:ring-4 focus:ring-ring/10"
               />
             </div>
 
             <div className="relative">
               <SlidersHorizontal
                 size={16}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
               />
 
               <select
                 value={roleFilter}
                 onChange={(e) => setRoleFilter(e.target.value)}
-                className="h-11 w-full appearance-none rounded-xl border border-slate-200 bg-white pl-10 pr-3 text-sm text-slate-700 outline-none focus:border-blue-400"
+                className="h-11 w-full appearance-none rounded-xl border border-input bg-background pl-10 pr-3 text-sm text-foreground outline-none focus:border-ring focus:ring-4 focus:ring-ring/10"
               >
                 <option value="ALL">All Roles</option>
 
@@ -385,7 +361,7 @@ export default function EmployeesPage() {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-blue-400"
+              className="h-11 rounded-xl border border-input bg-background px-3 text-sm text-foreground outline-none focus:border-ring focus:ring-4 focus:ring-ring/10"
             >
               <option value="ALL">All Status</option>
               <option value="ACTIVE">Active</option>
@@ -396,8 +372,8 @@ export default function EmployeesPage() {
           {/* Table */}
           <div className="overflow-x-auto">
             <table className="w-full min-w-[850px] text-left">
-              <thead className="bg-slate-50">
-                <tr className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <thead className="bg-muted">
+                <tr className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                   <th className="px-6 py-4">Employee</th>
                   <th className="px-6 py-4">Employee ID</th>
                   <th className="px-6 py-4">Contact</th>
@@ -407,12 +383,12 @@ export default function EmployeesPage() {
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border">
                 {loading ? (
                   <tr>
                     <td
                       colSpan="6"
-                      className="p-12 text-center text-sm text-slate-400"
+                      className="p-12 text-center text-sm text-muted-foreground"
                     >
                       Loading employee records...
                     </td>
@@ -422,22 +398,21 @@ export default function EmployeesPage() {
                     <td colSpan="6" className="p-12 text-center">
                       <Users
                         size={34}
-                        className="mx-auto text-slate-300"
+                        className="mx-auto text-muted-foreground/50"
                       />
 
-                      <p className="mt-3 text-sm font-semibold text-slate-600">
+                      <p className="mt-3 text-sm font-semibold text-card-foreground">
                         No employees found
                       </p>
 
-                      <p className="mt-1 text-xs text-slate-400">
+                      <p className="mt-1 text-xs text-muted-foreground">
                         Try changing your search or filters.
                       </p>
                     </td>
                   </tr>
                 ) : (
                   paginatedEmployees.map((employee) => {
-                    const employeeId =
-                      employee._id || employee.id;
+                    const employeeId = employee._id || employee.id;
 
                     const initials = (employee.name || "Employee")
                       .split(" ")
@@ -450,20 +425,20 @@ export default function EmployeesPage() {
                     return (
                       <tr
                         key={employeeId}
-                        className="transition hover:bg-blue-50/40"
+                        className="transition hover:bg-accent/50"
                       >
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-3">
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-bold text-blue-700">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
                               {initials}
                             </div>
 
                             <div className="min-w-0">
-                              <p className="truncate text-sm font-semibold text-slate-800">
+                              <p className="truncate text-sm font-semibold text-card-foreground">
                                 {employee.name}
                               </p>
 
-                              <p className="mt-1 flex items-center gap-1 truncate text-xs text-slate-400">
+                              <p className="mt-1 flex items-center gap-1 truncate text-xs text-muted-foreground">
                                 <Mail size={12} />
                                 {employee.email}
                               </p>
@@ -471,22 +446,22 @@ export default function EmployeesPage() {
                           </div>
                         </td>
 
-                        <td className="px-6 py-4 text-xs font-semibold text-slate-600">
+                        <td className="px-6 py-4 text-xs font-semibold text-muted-foreground">
                           {employee.employeeId || "-"}
                         </td>
 
                         <td className="px-6 py-4">
-                          <span className="flex items-center gap-1.5 text-xs text-slate-600">
+                          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                             <Phone
                               size={13}
-                              className="text-slate-400"
+                              className="text-muted-foreground"
                             />
                             {employee.phone || "-"}
                           </span>
                         </td>
 
                         <td className="px-6 py-4">
-                          <span className="inline-flex rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-medium text-slate-600">
+                          <span className="inline-flex rounded-lg bg-secondary px-2.5 py-1.5 text-xs font-medium text-secondary-foreground">
                             {formatRole(employee.role)}
                           </span>
                         </td>
@@ -495,15 +470,15 @@ export default function EmployeesPage() {
                           <span
                             className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold ${
                               employee.isActive
-                                ? "bg-emerald-50 text-emerald-700"
-                                : "bg-rose-50 text-rose-700"
+                                ? "bg-primary/10 text-primary"
+                                : "bg-destructive/10 text-destructive"
                             }`}
                           >
                             <span
                               className={`h-1.5 w-1.5 rounded-full ${
                                 employee.isActive
-                                  ? "bg-emerald-500"
-                                  : "bg-rose-500"
+                                  ? "bg-primary"
+                                  : "bg-destructive"
                               }`}
                             />
 
@@ -517,7 +492,7 @@ export default function EmployeesPage() {
                               type="button"
                               onClick={() => openEditModal(employee)}
                               title="Edit Employee"
-                              className="flex h-9 w-9 items-center justify-center rounded-lg border border-blue-100 bg-blue-50 text-blue-600 transition hover:bg-blue-600 hover:text-white"
+                              className="flex h-9 w-9 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary transition hover:bg-primary hover:text-primary-foreground"
                             >
                               <Pencil size={16} />
                             </button>
@@ -530,13 +505,11 @@ export default function EmployeesPage() {
                                   : "Activate Employee"
                               }
                               disabled={updatingId === employeeId}
-                              onClick={() =>
-                                handleStatusChange(employee)
-                              }
+                              onClick={() => handleStatusChange(employee)}
                               className={`flex h-9 w-9 items-center justify-center rounded-lg border transition disabled:opacity-50 ${
                                 employee.isActive
-                                  ? "border-rose-100 bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white"
-                                  : "border-emerald-100 bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white"
+                                  ? "border-destructive/20 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground"
+                                  : "border-primary/20 bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground"
                               }`}
                             >
                               <Power
@@ -559,21 +532,18 @@ export default function EmployeesPage() {
           </div>
 
           {/* Pagination */}
-          <div className="flex flex-col justify-between gap-3 border-t border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:px-6">
-            <p className="text-xs text-slate-500">
+          <div className="flex flex-col justify-between gap-3 border-t border-border px-5 py-4 sm:flex-row sm:items-center sm:px-6">
+            <p className="text-xs text-muted-foreground">
               Showing{" "}
-              <span className="font-semibold text-slate-800">
+              <span className="font-semibold text-card-foreground">
                 {filteredEmployees.length === 0
                   ? 0
                   : (page - 1) * PAGE_SIZE + 1}
                 {" - "}
-                {Math.min(
-                  page * PAGE_SIZE,
-                  filteredEmployees.length
-                )}
+                {Math.min(page * PAGE_SIZE, filteredEmployees.length)}
               </span>{" "}
               of{" "}
-              <span className="font-semibold text-slate-800">
+              <span className="font-semibold text-card-foreground">
                 {filteredEmployees.length}
               </span>{" "}
               employees
@@ -582,25 +552,21 @@ export default function EmployeesPage() {
             <div className="flex items-center gap-3">
               <button
                 disabled={page <= 1}
-                onClick={() =>
-                  setPage((current) => current - 1)
-                }
-                className="flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                onClick={() => setPage((current) => current - 1)}
+                className="flex items-center gap-1 rounded-lg border border-border px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-accent hover:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <ChevronLeft size={15} />
                 Previous
               </button>
 
-              <span className="text-xs font-semibold text-slate-600">
+              <span className="text-xs font-semibold text-card-foreground">
                 {page} / {totalPages}
               </span>
 
               <button
                 disabled={page >= totalPages}
-                onClick={() =>
-                  setPage((current) => current + 1)
-                }
-                className="flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                onClick={() => setPage((current) => current + 1)}
+                className="flex items-center gap-1 rounded-lg border border-border px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-accent hover:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Next
                 <ChevronRight size={15} />
@@ -613,7 +579,7 @@ export default function EmployeesPage() {
       {/* ADD / EDIT EMPLOYEE MODAL */}
       {modalOpen && (
         <div
-          className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm sm:p-6"
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-foreground/50 p-3 backdrop-blur-sm sm:p-6"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) {
               closeModal();
@@ -624,10 +590,10 @@ export default function EmployeesPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="employee-modal-title"
-            className="flex max-h-[94vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-white/60 bg-white shadow-2xl shadow-slate-950/30"
+            className="flex max-h-[94vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
           >
             {/* Modal Header */}
-            <div className="relative shrink-0 overflow-hidden bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-600 px-5 py-5 text-white sm:px-7">
+            <div className="relative shrink-0 overflow-hidden border-b border-border bg-primary px-5 py-5 text-primary-foreground sm:px-7">
               <div className="absolute -right-8 -top-12 h-40 w-40 rounded-full bg-white/10" />
               <div className="absolute -bottom-16 right-24 h-32 w-32 rounded-full bg-white/10" />
 
@@ -646,12 +612,10 @@ export default function EmployeesPage() {
                       id="employee-modal-title"
                       className="text-lg font-bold sm:text-xl"
                     >
-                      {selectedEmployee
-                        ? "Edit Employee"
-                        : "Add New Employee"}
+                      {selectedEmployee ? "Edit Employee" : "Add New Employee"}
                     </h2>
 
-                    <p className="mt-1 text-xs text-blue-100">
+                    <p className="mt-1 text-xs text-primary-foreground/80">
                       {selectedEmployee
                         ? "Update employee information and role."
                         : "Create an employee account and assign a role."}
@@ -674,7 +638,7 @@ export default function EmployeesPage() {
             {/* Modal Form */}
             <div className="overflow-y-auto p-5 sm:p-7">
               {formError && (
-                <div className="mb-5 flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                <div className="mb-5 flex items-start justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
                   <p>{formError}</p>
 
                   <button
@@ -687,10 +651,10 @@ export default function EmployeesPage() {
                 </div>
               )}
 
-              <div className="mb-6 flex items-center gap-2 rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3">
-                <span className="h-2 w-2 rounded-full bg-blue-600" />
+              <div className="mb-6 flex items-center gap-2 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3">
+                <span className="h-2 w-2 rounded-full bg-primary" />
 
-                <p className="text-xs font-medium text-blue-800">
+                <p className="text-xs font-medium text-card-foreground">
                   {selectedEmployee
                     ? `Editing ${selectedEmployee.name}`
                     : "Enter employee account details"}
@@ -698,11 +662,7 @@ export default function EmployeesPage() {
               </div>
 
               <EmployeeForm
-                key={
-                  selectedEmployee?._id ||
-                  selectedEmployee?.id ||
-                  "new"
-                }
+                key={selectedEmployee?._id || selectedEmployee?.id || "new"}
                 initialData={selectedEmployee}
                 onSubmit={handleEmployeeSubmit}
                 loading={formSaving}
