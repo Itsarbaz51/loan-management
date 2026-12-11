@@ -5,8 +5,6 @@ import User from '../Model/user.model.js';
 import { getRolePermissions } from '../config/roles.js';
 import {
   generateTokens,
-  hashToken,
-  safeCompareHash,
 } from '../utils/token.utils.js';
 
 const authError = (message) =>
@@ -39,7 +37,6 @@ export const login = async ({ email, password }) => {
 
   const tokens = generateTokens(user);
 
-  user.refreshTokenHash = hashToken(tokens.refreshToken);
   user.lastLoginAt = new Date();
 
   await user.save();
@@ -73,12 +70,10 @@ export const refresh = async (token) => {
     throw authError('Session expired');
   }
 
-  if (!safeCompareHash(user.refreshTokenHash, token)) {
-    throw authError('Invalid or already used refresh token');
-  }
+ 
 
   const tokens = generateTokens(user);
-  const newHash = hashToken(tokens.refreshToken);
+
   const oldHash = user.refreshTokenHash;
 
   // Atomic rotation: only one request can consume

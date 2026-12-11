@@ -1,10 +1,25 @@
+
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 
-import { api, setAccessToken, clearAccessToken } from "../lib/api";
+import {
+  api,
+  setAccessToken,
+  clearAccessToken,
+} from "../lib/api";
 
 const AuthContext = createContext(null);
+
+// Handles both { user: ... } and { data: { user: ... } }
+const normalizeResponse = (result) => {
+  return result?.data ?? result;
+};
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -15,19 +30,33 @@ export function AuthProvider({ children }) {
 
     const initialize = async () => {
       try {
-        const result = await api("/auth/refresh", {
+        const response = await api("/auth/refresh", {
           method: "POST",
         });
 
+        const result = normalizeResponse(response);
+
+        if (!result?.accessToken || !result?.user) {
+          throw new Error("Invalid refresh response");
+        }
+
         setAccessToken(result.accessToken);
 
-        if (mounted) setUser(result.user);
-      } catch {
+        if (mounted) {
+          setUser(result.user);
+        }
+      } catch (error) {
         clearAccessToken();
 
-        if (mounted) setUser(null);
+        if (mounted) {
+          setUser(null);
+        }
+
+        console.log("Session initialization:", error.message);
       } finally {
-        if (mounted) setLoading(false);
+        if (mounted) {
+          setLoading(false);
+        }
       }
     };
 
@@ -39,10 +68,17 @@ export function AuthProvider({ children }) {
   }, []);
 
   const login = async (credentials) => {
-    const result = await api("/auth/login", {
+    const response = await api("/auth/login", {
       method: "POST",
       body: JSON.stringify(credentials),
     });
+
+    // Important: Extract nested data
+    const result = normalizeResponse(response);
+
+    if (!result?.accessToken || !result?.user) {
+      throw new Error("Invalid login response from server");
+    }
 
     setAccessToken(result.accessToken);
     setUser(result.user);
@@ -55,6 +91,8 @@ export function AuthProvider({ children }) {
       await api("/auth/logout", {
         method: "POST",
       });
+    } catch (error) {
+      console.error("Logout error:", error);
     } finally {
       clearAccessToken();
       setUser(null);
@@ -63,7 +101,14 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        loading,
+        login,
+        logout,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

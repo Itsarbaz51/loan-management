@@ -27,19 +27,3 @@ export const generateTokens = (user) => {
 
   return { accessToken, refreshToken };
 };
-
-export const hashToken = (token) => {
-  return crypto.createHash('sha256').update(token).digest('hex');
-};
-
-export const safeCompareHash = (storedHash, token) => {
-  if (!storedHash) return false;
-
-  const stored = Buffer.from(storedHash, 'hex');
-  const incoming = Buffer.from(hashToken(token), 'hex');
-
-  return (
-    stored.length === incoming.length &&
-    crypto.timingSafeEqual(stored, incoming)
-  );
-};

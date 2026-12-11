@@ -24,7 +24,7 @@ export const createEmployee = async (data, adminId) => {
 
   const password = await bcrypt.hash(data.password, 12);
 
-  const employeeId = `EMP-${crypto
+  const employeeId = `EMP${crypto
     .randomUUID()
     .replaceAll('-', '')
     .slice(0, 10)

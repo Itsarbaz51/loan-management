@@ -8,6 +8,8 @@ import cookieParser from 'cookie-parser';
 import authRoutes from "./Routes/auth.routes.js";
 import userRoutes from "./Routes/user.routes.js";
 import errorHandler from "./middlewares/error.middleware.js";
+import { httpExceptionFilter } from './middlewares/httpExceptionFilter.middleware.js';
+import { httpResponseFilter } from './middlewares/httpResponseFilter.middleware.js';
 
 
 
@@ -17,12 +19,21 @@ const app = express();
 app.use(helmet());
 
 // CORS
-app.use(
-  cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:3000',
-    credentials: true,
-  }),
-);
+app.use(cors({ origin: true, credentials: true }));
+
+if (process.env.NODE_ENV === 'production') {
+  app.set('trust proxy', 1);
+} else {
+  app.set('trust proxy', false);
+}
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ extended: true, limit: '50mb' }));
+app.use(cookieParser());
+app.use(helmet());
+
+
+app.use(httpResponseFilter);
+
 
 // Body parser
 app.use(express.json({ limit: '10mb' }));
@@ -58,6 +69,8 @@ app.use((req, res) => {
     message: 'Route not found',
   });
 });
+
+app.use(httpExceptionFilter);
 
 // Error handler must be last
 app.use(errorHandler);
