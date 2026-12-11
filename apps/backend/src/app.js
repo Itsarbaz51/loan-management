@@ -4,6 +4,13 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
 
+
+import authRoutes from "./Routes/auth.routes.js";
+import userRoutes from "./Routes/user.routes.js";
+import errorHandler from "./middlewares/error.middleware.js";
+
+
+
 const app = express();
 
 // Security
@@ -36,6 +43,14 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+
+// Authentication
+app.use("/api/auth", authRoutes);
+
+// Employee management
+app.use("/api/users", userRoutes);
+
+
 // 404
 app.use((req, res) => {
   res.status(404).json({
@@ -43,5 +58,8 @@ app.use((req, res) => {
     message: 'Route not found',
   });
 });
+
+// Error handler must be last
+app.use(errorHandler);
 
 export default app;

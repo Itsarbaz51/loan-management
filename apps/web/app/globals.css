@@ -1,26 +1,136 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+}:root {
+  --radius: 0.625rem;
+  /* Crisp off-white canvas for reduced eye strain */
+  --background: oklch(0.985 0.004 247.8);
+  /* Deep navy-slate text for high readability */
+  --foreground: oklch(0.165 0.025 256.8);
+  
+  /* Pure white cards for clear visual hierarchy */
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.165 0.025 256.8);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.165 0.025 256.8);
+  
+  /* Rich Emerald Green: Represents growth, profit & trust */
+  --primary: oklch(0.515 0.145 162.5);
+  --primary-foreground: oklch(0.99 0.005 162.5);
+  
+  /* Cool Slate Neutral for secondary buttons & badges */
+  --secondary: oklch(0.955 0.012 248.5);
+  --secondary-foreground: oklch(0.24 0.032 256.8);
+  
+  /* Muted surfaces for table headers & subtle backgrounds */
+  --muted: oklch(0.96 0.008 248.5);
+  --muted-foreground: oklch(0.48 0.022 254.2);
+  
+  /* Soft mint-slate hover state */
+  --accent: oklch(0.95 0.018 168.5);
+  --accent-foreground: oklch(0.20 0.035 165.0);
+  
+  /* Clear Crimson Red for losses, alerts & negative balances */
+  --destructive: oklch(0.56 0.215 25.5);
+  --destructive-foreground: oklch(0.99 0.005 25.5);
+  
+  /* Crisp subtle borders for data tables & cards */
+  --border: oklch(0.905 0.012 250.0);
+  --input: oklch(0.905 0.012 250.0);
+  --ring: oklch(0.515 0.145 162.5);
+  
+  /* Finance Data Visualization Palette (High Contrast) */
+  --chart-1: oklch(0.515 0.145 162.5); /* Emerald (Revenue/Profit) */
+  --chart-2: oklch(0.52 0.165 254.0);  /* Royal Blue (Assets/Capital) */
+  --chart-3: oklch(0.68 0.155 75.0);   /* Warm Amber (Pending/Forecast) */
+  --chart-4: oklch(0.55 0.185 295.0);  /* Indigo (Investments) */
+  --chart-5: oklch(0.58 0.195 25.0);   /* Coral Red (Expenses) */
+  
+  /* Sidebar Navigation */
+  --sidebar: oklch(0.975 0.006 248.5);
+  --sidebar-foreground: oklch(0.20 0.028 256.8);
+  --sidebar-primary: oklch(0.515 0.145 162.5);
+  --sidebar-primary-foreground: oklch(0.99 0.005 162.5);
+  --sidebar-accent: oklch(0.94 0.015 248.5);
+  --sidebar-accent-foreground: oklch(0.165 0.025 256.8);
+  --sidebar-border: oklch(0.905 0.012 250.0);
+  --sidebar-ring: oklch(0.515 0.145 162.5);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.dark {
+  /* Deep Obsidian Navy: Easy on eyes during long trading/accounting sessions */
+  --background: oklch(0.135 0.018 258.5);
+  --foreground: oklch(0.965 0.006 248.0);
+  
+  /* Elevated Slate Cards */
+  --card: oklch(0.175 0.022 258.5);
+  --card-foreground: oklch(0.965 0.006 248.0);
+  --popover: oklch(0.175 0.022 258.5);
+  --popover-foreground: oklch(0.965 0.006 248.0);
+  
+  /* Luminous Mint-Emerald for dark mode visibility */
+  --primary: oklch(0.68 0.155 162.5);
+  --primary-foreground: oklch(0.13 0.025 162.5);
+  
+  --secondary: oklch(0.235 0.025 258.5);
+  --secondary-foreground: oklch(0.94 0.008 248.0);
+  
+  --muted: oklch(0.22 0.022 258.5);
+  --muted-foreground: oklch(0.66 0.018 252.0);
+  
+  --accent: oklch(0.245 0.032 168.0);
+  --accent-foreground: oklch(0.95 0.01 162.5);
+  
+  --destructive: oklch(0.64 0.205 24.5);
+  --destructive-foreground: oklch(0.98 0.005 24.5);
+  
+  --border: oklch(1 0 0 / 11%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.68 0.155 162.5);
+  
+  /* Dark Mode Chart Colors */
+  --chart-1: oklch(0.68 0.155 162.5); /* Mint Emerald */
+  --chart-2: oklch(0.64 0.175 252.0); /* Sky Blue */
+  --chart-3: oklch(0.75 0.16 78.0);   /* Gold Amber */
+  --chart-4: oklch(0.68 0.19 295.0);  /* Soft Violet */
+  --chart-5: oklch(0.66 0.195 24.5);  /* Soft Red */
+  
+  /* Dark Sidebar */
+  --sidebar: oklch(0.155 0.020 258.5);
+  --sidebar-foreground: oklch(0.95 0.008 248.0);
+  --sidebar-primary: oklch(0.68 0.155 162.5);
+  --sidebar-primary-foreground: oklch(0.13 0.025 162.5);
+  --sidebar-accent: oklch(0.225 0.024 258.5);
+  --sidebar-accent-foreground: oklch(0.965 0.006 248.0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.68 0.155 162.5);
 }
