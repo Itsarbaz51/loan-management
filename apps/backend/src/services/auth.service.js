@@ -86,7 +86,7 @@ export const refresh = async (token) => {
     },
     {
       $set: {
-        refreshTokenHash: newHash,
+        refreshTokenHash: null,
       },
     },
     {
