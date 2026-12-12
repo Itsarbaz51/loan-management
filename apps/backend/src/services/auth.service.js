@@ -1,14 +1,21 @@
-import jwt from 'jsonwebtoken';
-import bcrypt from 'bcryptjs';
+import jwt from "jsonwebtoken";
+import bcrypt from "bcryptjs";
 
-import User from '../Model/employee.model.js';
-import { getRolePermissions } from '../config/roles.js';
-import {
-  generateTokens,
-} from '../utils/token.utils.js';
+import User from "../Model/employee.model.js";
+import { getRolePermissions } from "../config/roles.js";
+
+// ============================================
+// AUTH ERROR
+// ============================================
 
 const authError = (message) =>
-  Object.assign(new Error(message), { statusCode: 401 });
+  Object.assign(new Error(message), {
+    statusCode: 401,
+  });
+
+// ============================================
+// FORMAT USER
+// ============================================
 
 export const formatUser = (user) => ({
   id: user._id,
@@ -20,22 +27,48 @@ export const formatUser = (user) => ({
   permissions: getRolePermissions(user.role),
 });
 
+// ============================================
+// GENERATE ACCESS TOKEN
+// ============================================
+
+const generateAccessToken = (user) => {
+  return jwt.sign(
+    {
+      sub: user._id.toString(),
+      role: user.role,
+      type: "access",
+    },
+    process.env.JWT_ACCESS_SECRET,
+    {
+      expiresIn: "24h",
+      algorithm: "HS256",
+    }
+  );
+};
+
+// ============================================
+// LOGIN
+// ============================================
+
 export const login = async ({ email, password }) => {
   const user = await User.findOne({
-    email: email.toLowerCase(),
-  }).select('+password +refreshTokenHash');
+    email: email.trim().toLowerCase(),
+  }).select("+password");
 
   if (!user || !user.isActive) {
-    throw authError('Invalid email or password');
+    throw authError("Invalid email or password");
   }
 
-  const matched = await bcrypt.compare(password, user.password);
+  const matched = await bcrypt.compare(
+    password,
+    user.password
+  );
 
   if (!matched) {
-    throw authError('Invalid email or password');
+    throw authError("Invalid email or password");
   }
 
-  const tokens = generateTokens(user);
+  const accessToken = generateAccessToken(user);
 
   user.lastLoginAt = new Date();
 
@@ -43,73 +76,6 @@ export const login = async ({ email, password }) => {
 
   return {
     user: formatUser(user),
-    ...tokens,
+    accessToken,
   };
-};
-
-export const refresh = async (token) => {
-  if (!token) {
-    throw authError('Refresh token required');
-  }
-
-  let decoded;
-
-  try {
-    decoded = jwt.verify(token, process.env.JWT_REFRESH_SECRET);
-  } catch {
-    throw authError('Invalid or expired refresh token');
-  }
-
-  if (decoded.type !== 'refresh') {
-    throw authError('Invalid refresh token');
-  }
-
-  const user = await User.findById(decoded.sub).select('+refreshTokenHash');
-
-  if (!user || !user.isActive) {
-    throw authError('Session expired');
-  }
-
- 
-
-  const tokens = generateTokens(user);
-
-  const oldHash = user.refreshTokenHash;
-
-  // Atomic rotation: only one request can consume
-  // the current refresh token.
-  const updated = await User.findOneAndUpdate(
-    {
-      _id: user._id,
-      refreshTokenHash: oldHash,
-      isActive: true,
-    },
-    {
-      $set: {
-        refreshTokenHash: null,
-      },
-    },
-    {
-      new: true,
-    },
-  );
-
-  if (!updated) {
-    throw authError('Session already rotated or revoked');
-  }
-
-  return {
-    user: formatUser(updated),
-    ...tokens,
-  };
-};
-
-export const logout = async (userId) => {
-  await User.findByIdAndUpdate(userId, {
-    $set: {
-      refreshTokenHash: null,
-    },
-  });
-
-  return true;
 };

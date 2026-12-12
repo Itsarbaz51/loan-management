@@ -1,75 +1,143 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Landmark, Lock, Mail } from "lucide-react";
-import useAuth from "@/hook/useAuth";
 
+import {
+  Landmark,
+  Lock,
+  Mail,
+  Eye,
+  EyeOff,
+  Loader2,
+  AlertCircle,
+} from "lucide-react";
+
+import useAuth from "@/hook/useAuth";
 
 export default function LoginPage() {
   const router = useRouter();
 
-  // Authentication Hook
+  // ============================================
+  // AUTHENTICATION HOOK
+  // ============================================
+
   const {
+    user,
     login,
     logout,
+    isAuthenticated,
+    isLoading,
     isLoggingIn,
     isLoggingOut,
     error,
     clearError,
   } = useAuth();
 
-  // Form States
+  // ============================================
+  // FORM STATES
+  // ============================================
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [roleError, setRoleError] = useState("");
 
-  const loading = isLoggingIn || isLoggingOut;
+  const loading =
+    isLoading ||
+    isLoggingIn ||
+    isLoggingOut;
+
+  const isAdmin =
+    isAuthenticated && user?.role === "ADMIN";
+
+  // ============================================
+  // REDIRECT ALREADY LOGGED-IN ADMIN
+  // ============================================
+
+  useEffect(() => {
+    if (loading) return;
+
+    if (isAdmin) {
+      router.replace("/dashboard");
+    }
+  }, [loading, isAdmin, router]);
+
+  // ============================================
+  // CLEAR FORM ERRORS
+  // ============================================
+
+  const resetErrors = () => {
+    clearError();
+    setRoleError("");
+  };
 
   // ============================================
   // HANDLE LOGIN
   // ============================================
 
   const handleSubmit = async (e) => {
-  e.preventDefault();
+    e.preventDefault();
 
-  clearError();
-  setRoleError("");
+    if (loading || isAdmin) return;
 
-  try {
-    const result = await login({
-      email: email.trim(),
-      password,
-    });
+    resetErrors();
 
-    console.log("Login Response:", result);
-
-    if (!result?.success) {
-      setRoleError(result?.message || "Login failed");
+    if (!email.trim() || !password) {
+      setRoleError("Email and password are required");
       return;
     }
 
-    if (result.user?.role !== "ADMIN") {
-      await logout();
-      setRoleError("Admin access required");
-      return;
+    try {
+      const result = await login({
+        email: email.trim(),
+        password,
+      });
+
+      // Check login response
+      if (!result?.success) {
+        setRoleError(
+          result?.message || "Login failed"
+        );
+
+        return;
+      }
+
+      // Only ADMIN can access dashboard
+      if (result.user?.role !== "ADMIN") {
+        const logoutResult = await logout();
+
+        setPassword("");
+
+        setRoleError(
+          logoutResult.success
+            ? "Admin access required"
+            : "Admin access required. Unable to end session."
+        );
+
+        return;
+      }
+
+      // Clear password after successful login
+      setPassword("");
+
+      // Redirect to dashboard
+      router.replace("/dashboard");
+    } catch (error) {
+      setRoleError(
+        error?.message || "Something went wrong"
+      );
     }
-
-    // Login successful - Redirect to Dashboard
-    router.replace("/dashboard");
-
-  } catch (err) {
-    setRoleError(err.message || "Something went wrong");
-  }
-};
+  };
 
   // ============================================
   // LOGIN UI
   // ============================================
 
   return (
-    <main className="min-h-screen bg-slate-100 flex items-center justify-center p-5">
-      <div className="bg-white w-full max-w-md rounded-2xl shadow-xl p-8">
+    <main className="min-h-screen bg-slate-100 flex items-center justify-center p-4 sm:p-6">
+
+      <div className="bg-white w-full max-w-md rounded-2xl shadow-xl p-6 sm:p-8">
 
         {/* Logo */}
         <div className="flex justify-center mb-5">
@@ -79,7 +147,7 @@ export default function LoginPage() {
         </div>
 
         {/* Heading */}
-        <h1 className="text-2xl font-bold text-center">
+        <h1 className="text-2xl font-bold text-center text-slate-900">
           MicroFinance
         </h1>
 
@@ -88,91 +156,150 @@ export default function LoginPage() {
         </p>
 
         {/* Login Form */}
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-5"
+        >
 
-          {/* Email */}
+          {/* Email Field */}
           <div>
+
             <label
               htmlFor="email"
-              className="text-sm font-medium"
+              className="text-sm font-medium text-slate-700"
             >
               Email Address
             </label>
 
             <div className="relative mt-2">
+
               <Mail
-                className="absolute left-3 top-3 text-slate-400"
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
                 size={19}
               />
 
               <input
                 id="email"
+                name="email"
                 type="email"
                 required
                 autoComplete="email"
-                disabled={loading}
+                disabled={loading || isAdmin}
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
-                  clearError();
-                  setRoleError("");
+                  resetErrors();
                 }}
-                className="w-full border rounded-lg py-3 pl-10 pr-3 outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60"
+                className="w-full border border-slate-200 rounded-lg py-3 pl-10 pr-3 outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60 transition"
                 placeholder="admin@example.com"
               />
+
             </div>
+
           </div>
 
-          {/* Password */}
+          {/* Password Field */}
           <div>
+
             <label
               htmlFor="password"
-              className="text-sm font-medium"
+              className="text-sm font-medium text-slate-700"
             >
               Password
             </label>
 
             <div className="relative mt-2">
+
               <Lock
-                className="absolute left-3 top-3 text-slate-400"
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
                 size={19}
               />
 
               <input
                 id="password"
-                type="password"
+                name="password"
+                type={showPassword ? "text" : "password"}
                 required
+                maxLength={100}
                 autoComplete="current-password"
-                disabled={loading}
+                disabled={loading || isAdmin}
                 value={password}
                 onChange={(e) => {
                   setPassword(e.target.value);
-                  clearError();
-                  setRoleError("");
+                  resetErrors();
                 }}
-                className="w-full border rounded-lg py-3 pl-10 pr-3 outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60"
+                className="w-full border border-slate-200 rounded-lg py-3 pl-10 pr-12 outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60 transition"
                 placeholder="Enter password"
               />
+
+              {/* Show / Hide Password */}
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => {
+                  setShowPassword((previous) => !previous);
+                }}
+                aria-label={
+                  showPassword
+                    ? "Hide password"
+                    : "Show password"
+                }
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 disabled:opacity-50"
+              >
+                {showPassword ? (
+                  <EyeOff size={19} />
+                ) : (
+                  <Eye size={19} />
+                )}
+              </button>
+
             </div>
+
           </div>
 
           {/* Error Message */}
           {(error || roleError) && (
-            <p
+            <div
               role="alert"
-              className="text-red-600 bg-red-50 p-3 rounded-lg text-sm"
+              className="flex items-start gap-2 text-red-600 bg-red-50 border border-red-100 p-3 rounded-lg text-sm"
             >
-              {roleError || error}
-            </p>
+
+              <AlertCircle
+                size={18}
+                className="shrink-0 mt-0.5"
+              />
+
+              <span className="wrap-break-word">
+                {roleError || error}
+              </span>
+
+            </div>
           )}
 
-          {/* Submit Button */}
+          {/* Login Button */}
           <button
             type="submit"
-            disabled={loading}
-            className="w-full bg-blue-700 hover:bg-blue-800 text-white py-3 rounded-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            disabled={loading || isAdmin}
+            className="w-full flex items-center justify-center gap-2 bg-blue-700 hover:bg-blue-800 text-white py-3 rounded-lg font-semibold disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
           >
-            {loading ? "Signing in..." : "Sign In"}
+
+            {(loading || isAdmin) && (
+              <Loader2
+                size={19}
+                className="animate-spin"
+              />
+            )}
+
+            {isLoading
+              ? "Checking session..."
+              : isLoggingIn
+              ? "Signing in..."
+              : isLoggingOut
+              ? "Please wait..."
+              : isAdmin
+              ? "Opening dashboard..."
+              : "Sign In"}
+
           </button>
 
         </form>
@@ -183,6 +310,7 @@ export default function LoginPage() {
         </p>
 
       </div>
+
     </main>
   );
 }

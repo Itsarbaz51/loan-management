@@ -1,125 +1,125 @@
 
-"use client";
+// "use client";
 
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-} from "react";
+// import {
+//   createContext,
+//   useContext,
+//   useEffect,
+//   useState,
+// } from "react";
 
-import {
-  api,
-  setAccessToken,
-  clearAccessToken,
-} from "../lib/api";
+// import {
+//   api,
+//   setAccessToken,
+//   clearAccessToken,
+// } from "../lib/api";
 
-const AuthContext = createContext(null);
+// const AuthContext = createContext(null);
 
-// Handles both { user: ... } and { data: { user: ... } }
-const normalizeResponse = (result) => {
-  return result?.data ?? result;
-};
+// // Handles both { user: ... } and { data: { user: ... } }
+// const normalizeResponse = (result) => {
+//   return result?.data ?? result;
+// };
 
-export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+// export function AuthProvider({ children }) {
+//   const [user, setUser] = useState(null);
+//   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    let mounted = true;
+//   useEffect(() => {
+//     let mounted = true;
 
-    const initialize = async () => {
-      try {
-        const response = await api("/auth/refresh", {
-          method: "POST",
-        });
+//     const initialize = async () => {
+//       try {
+//         const response = await api("/auth/refresh", {
+//           method: "POST",
+//         });
 
-        const result = normalizeResponse(response);
+//         const result = normalizeResponse(response);
 
-        if (!result?.accessToken || !result?.user) {
-          throw new Error("Invalid refresh response");
-        }
+//         if (!result?.accessToken || !result?.user) {
+//           throw new Error("Invalid refresh response");
+//         }
 
-        setAccessToken(result.accessToken);
+//         setAccessToken(result.accessToken);
 
-        if (mounted) {
-          setUser(result.user);
-        }
-      } catch (error) {
-        clearAccessToken();
+//         if (mounted) {
+//           setUser(result.user);
+//         }
+//       } catch (error) {
+//         clearAccessToken();
 
-        if (mounted) {
-          setUser(null);
-        }
+//         if (mounted) {
+//           setUser(null);
+//         }
 
-        console.log("Session initialization:", error.message);
-      } finally {
-        if (mounted) {
-          setLoading(false);
-        }
-      }
-    };
+//         console.log("Session initialization:", error.message);
+//       } finally {
+//         if (mounted) {
+//           setLoading(false);
+//         }
+//       }
+//     };
 
-    initialize();
+//     initialize();
 
-    return () => {
-      mounted = false;
-    };
-  }, []);
+//     return () => {
+//       mounted = false;
+//     };
+//   }, []);
 
-  const login = async (credentials) => {
-    const response = await api("/auth/login", {
-      method: "POST",
-      body: JSON.stringify(credentials),
-    });
+//   const login = async (credentials) => {
+//     const response = await api("/auth/login", {
+//       method: "POST",
+//       body: JSON.stringify(credentials),
+//     });
 
-    // Important: Extract nested data
-    const result = normalizeResponse(response);
+//     // Important: Extract nested data
+//     const result = normalizeResponse(response);
 
-    if (!result?.accessToken || !result?.user) {
-      throw new Error("Invalid login response from server");
-    }
+//     if (!result?.accessToken || !result?.user) {
+//       throw new Error("Invalid login response from server");
+//     }
 
-    setAccessToken(result.accessToken);
-    setUser(result.user);
+//     setAccessToken(result.accessToken);
+//     setUser(result.user);
 
-    return result;
-  };
+//     return result;
+//   };
 
-  const logout = async () => {
-    try {
-      await api("/auth/logout", {
-        method: "POST",
-      });
-    } catch (error) {
-      console.error("Logout error:", error);
-    } finally {
-      clearAccessToken();
-      setUser(null);
-      window.location.href = "/login";
-    }
-  };
+//   const logout = async () => {
+//     try {
+//       await api("/auth/logout", {
+//         method: "POST",
+//       });
+//     } catch (error) {
+//       console.error("Logout error:", error);
+//     } finally {
+//       clearAccessToken();
+//       setUser(null);
+//       window.location.href = "/login";
+//     }
+//   };
 
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        loading,
-        login,
-        logout,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
-  );
-}
+//   return (
+//     <AuthContext.Provider
+//       value={{
+//         user,
+//         loading,
+//         login,
+//         logout,
+//       }}
+//     >
+//       {children}
+//     </AuthContext.Provider>
+//   );
+// }
 
-export const useAuth = () => {
-  const context = useContext(AuthContext);
+// export const useAuth = () => {
+//   const context = useContext(AuthContext);
 
-  if (!context) {
-    throw new Error("AuthProvider is missing");
-  }
+//   if (!context) {
+//     throw new Error("AuthProvider is missing");
+//   }
 
-  return context;
-};
+//   return context;
+// };

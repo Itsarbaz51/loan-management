@@ -1,32 +1,49 @@
-
 import * as authService from "../services/auth.service.js";
+
+// ============================================
+// COOKIE CONFIGURATION
+// ============================================
 
 const isProduction = process.env.NODE_ENV === "production";
 
 const cookieOptions = {
   httpOnly: true,
-  secure: process.env.COOKIE_SECURE === "true",
+
+  secure:
+    isProduction ||
+    process.env.COOKIE_SECURE === "true",
+
   sameSite: "strict",
-  path: "/api/auth",
+
+  path: "/",
 };
 
-const setRefreshCookie = (res, token) => {
-  res.cookie("refreshToken", token, {
+// ============================================
+// SET ACCESS TOKEN COOKIE
+// ============================================
+
+const setAuthCookie = (res, token) => {
+  res.cookie("accessToken", token, {
     ...cookieOptions,
-    maxAge: 7 * 24 * 60 * 60 * 1000,
+
+    maxAge: 24 * 60 * 60 * 1000,
   });
 };
+
+// ============================================
+// LOGIN
+// ============================================
 
 export const login = async (req, res, next) => {
   try {
     const result = await authService.login(req.body);
 
-    setRefreshCookie(res, result.refreshToken);
+    // Save JWT token in HttpOnly Cookie
+    setAuthCookie(res, result.accessToken);
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Login successful",
-      accessToken: result.accessToken,
       user: result.user,
     });
   } catch (error) {
@@ -34,33 +51,16 @@ export const login = async (req, res, next) => {
   }
 };
 
-export const refresh = async (req, res, next) => {
+// ============================================
+// LOGOUT
+// ============================================
+
+export const logout = (req, res, next) => {
   try {
-    const result = await authService.refresh(
-      req.cookies.refreshToken
-    );
+    // Clear access token cookie
+    res.clearCookie("accessToken", cookieOptions);
 
-    setRefreshCookie(res, result.refreshToken);
-
-    res.status(200).json({
-      success: true,
-      message: "Token refreshed successfully",
-      accessToken: result.accessToken,
-      user: result.user,
-    });
-  } catch (error) {
-    res.clearCookie("refreshToken", cookieOptions);
-    next(error);
-  }
-};
-
-export const logout = async (req, res, next) => {
-  try {
-    await authService.logout(req.user._id);
-
-    res.clearCookie("refreshToken", cookieOptions);
-
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Logout successful",
     });
@@ -69,8 +69,12 @@ export const logout = async (req, res, next) => {
   }
 };
 
+// ============================================
+// GET LOGGED-IN USER
+// ============================================
+
 export const getProfile = (req, res) => {
-  res.status(200).json({
+  return res.status(200).json({
     success: true,
     user: authService.formatUser(req.user),
   });

@@ -11,48 +11,82 @@ import useAuth from "@/hook/useAuth";
 export default function DashboardLayout({ children }) {
   const router = useRouter();
 
+  // ============================================
+  // AUTHENTICATION HOOK
+  // ============================================
+
   const {
     user,
     isLoading,
+    isLoggingIn,
+    isLoggingOut,
     isAuthenticated,
-    isRefreshing,
   } = useAuth();
 
-  const loading = isLoading || isRefreshing;
+  // ============================================
+  // AUTHENTICATION STATUS
+  // ============================================
 
+  const loading =
+    isLoading ||
+    isLoggingIn ||
+    isLoggingOut;
+
+  const isAdmin =
+    isAuthenticated && user?.role === "ADMIN";
+
+  // ============================================
+  // PROTECT DASHBOARD ROUTES
+  // ============================================
 
   useEffect(() => {
+    // Wait for authentication check
     if (loading) return;
 
-    if (!isAuthenticated || !user) {
-      router.replace("/login");
-      return;
-    }
-
-    // Check Admin role
-    if (user.role !== "ADMIN") {
+    // Redirect unauthenticated or non-admin user
+    if (!isAdmin) {
       router.replace("/login");
     }
-  }, [user, loading, isAuthenticated, router]);
+  }, [loading, isAdmin, router]);
 
+  // ============================================
+  // LOADING SCREEN
+  // ============================================
 
-
-  if (loading || !user || user.role !== "ADMIN") {
+  if (loading || !isAdmin) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="text-center">
 
+        <div
+          role="status"
+          className="text-center px-4"
+        >
+
+          {/* Loading Spinner */}
           <div className="w-9 h-9 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto" />
 
+          {/* Loading Message */}
           <p className="text-sm text-slate-500 mt-4">
-            Loading dashboard...
+
+            {isLoggingOut
+              ? "Logging out..."
+              : isLoggingIn
+              ? "Signing in..."
+              : isLoading
+              ? "Checking session..."
+              : "Redirecting to login..."}
+
           </p>
 
         </div>
+
       </div>
     );
   }
 
+  // ============================================
+  // DASHBOARD LAYOUT
+  // ============================================
 
   return (
     <div className="min-h-screen flex bg-[#f8f9fc]">
@@ -60,6 +94,7 @@ export default function DashboardLayout({ children }) {
       {/* Sidebar */}
       <Sidebar />
 
+      {/* Main Dashboard Section */}
       <div className="flex-1 min-w-0 flex flex-col">
 
         {/* Header */}
@@ -67,12 +102,15 @@ export default function DashboardLayout({ children }) {
 
         {/* Main Content */}
         <main className="flex-1 p-4 sm:p-6 xl:p-7">
+
           <div className="max-w-[1600px] mx-auto">
             {children}
           </div>
+
         </main>
 
       </div>
+
     </div>
   );
 }
