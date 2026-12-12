@@ -33,7 +33,7 @@ export default function EditEmployeePage() {
         setLoading(true);
         setError("");
 
-        const result = await api("/users");
+        const result = await api("/employees");
         const employees = Array.isArray(result.data) ? result.data : [];
 
         const found = employees.find(
@@ -78,7 +78,7 @@ export default function EditEmployeePage() {
       setSaving(true);
       setError("");
 
-      await api(`/users/${id}`, {
+      await api(`/employees/${id}`, {
         method: "PATCH",
         body: JSON.stringify(data),
       });

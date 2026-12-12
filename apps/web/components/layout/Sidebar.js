@@ -22,7 +22,7 @@ import {
 const mainMenu = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { name: "Employees", href: "/dashboard/employees", icon: Users },
-  { name: "Loan Products", href: "/dashboard/products", icon: Wallet },
+  { name: "Loan Products", href: "/dashboard/loan-products", icon: Wallet },
   { name: "Applications", href: "/dashboard/applications", icon: FileText },
 ];
 
@@ -75,7 +75,7 @@ export default function Sidebar() {
   return (
     <>
       {/* Mobile Menu Button */}
-      <button
+      <button 
         type="button"
         onClick={() => setMobileOpen(true)}
         className="fixed left-4 top-4 z-40 flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/20 transition hover:opacity-90 lg:hidden"

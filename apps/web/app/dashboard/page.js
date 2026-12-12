@@ -68,7 +68,7 @@ export default function DashboardPage() {
       setLoading(true);
       setError("");
 
-      const result = await api("/users");
+      const result = await api("/employees");
       const allUsers = Array.isArray(result.data) ? result.data : [];
 
       setEmployees(allUsers.filter((user) => user.role !== "ADMIN"));

@@ -62,7 +62,7 @@ export default function EmployeesPage() {
       setLoading(true);
       setError("");
 
-      const result = await api("/users");
+      const result = await api("/employees");
       setEmployees(Array.isArray(result.data) ? result.data : []);
     } catch (err) {
       setError(err.message || "Unable to load employees.");
@@ -174,12 +174,12 @@ export default function EmployeesPage() {
       if (selectedEmployee) {
         const employeeId = selectedEmployee._id || selectedEmployee.id;
 
-        await api(`/users/${employeeId}`, {
+        await api(`/employees/${employeeId}`, {
           method: "PATCH",
           body: JSON.stringify(data),
         });
       } else {
-        await api("/users", {
+        await api("/employees", {
           method: "POST",
           body: JSON.stringify(data),
         });
@@ -210,7 +210,7 @@ export default function EmployeesPage() {
       setUpdatingId(employeeId);
       setError("");
 
-      await api(`/users/${employeeId}`, {
+      await api(`/employees/${employeeId}`, {
         method: "PATCH",
         body: JSON.stringify({
           isActive: !employee.isActive,

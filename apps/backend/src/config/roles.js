@@ -12,9 +12,17 @@ export const ROLES = {
 export const ROLE_PERMISSIONS = {
   [ROLES.ADMIN]: [
     'dashboard:read',
+
+    // Employee Management
     'users:create',
     'users:read',
     'users:update',
+
+    // Loan Products
+    'loanProducts:create',
+    'loanProducts:read',
+    'loanProducts:update',
+
     'roles:manage',
     'settings:manage',
     'products:manage',
@@ -29,6 +37,10 @@ export const ROLE_PERMISSIONS = {
     'leads:assign',
     'customers:read',
     'applications:read',
+
+    // Loan Products
+    'loanProducts:read',
+
     'reports:read',
   ],
 
@@ -42,6 +54,9 @@ export const ROLE_PERMISSIONS = {
     'groups:read',
     'applications:create',
     'applications:read',
+
+    // Loan Products
+    'loanProducts:read',
   ],
 
   [ROLES.VERIFICATION_OFFICER]: [

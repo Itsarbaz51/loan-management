@@ -60,17 +60,16 @@ const employeeSchema = new mongoose.Schema(
 
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
+      ref: 'Employee',
       default: null,
     },
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 employeeSchema.index({ role: 1, isActive: 1 });
-
 
 const Employee = mongoose.model('Employee', employeeSchema, 'employees');
 

@@ -25,7 +25,7 @@ export default function NewEmployeePage() {
     setError("");
 
     try {
-      await api("/users", {
+      await api("/employees", {
         method: "POST",
         body: JSON.stringify(data),
       });
