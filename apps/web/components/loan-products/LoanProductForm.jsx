@@ -11,12 +11,7 @@ import {
 } from "lucide-react";
 
 import Button from "@/components/ui/Button";
-import Card, {
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/Card";
+import Card, { CardContent, CardHeader } from "@/components/ui/Card";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import { CalendarDays } from "lucide-react";
@@ -234,42 +229,38 @@ export default function LoanProductForm({
     }
 
     const payload = {
-      ...formData,
-      ...(formData.loanType === "VEHICLE"
-        ? { vehicleConfig: formData.vehicleConfig }
-        : {}),
       productName: form.productName.trim(),
       productCode: form.productCode.trim().toUpperCase(),
       description: form.description.trim(),
       loanType: form.loanType,
 
-      minLoanAmount: numberValue(form.minLoanAmount),
-      maxLoanAmount: numberValue(form.maxLoanAmount),
-      interestRate: numberValue(form.interestRate),
+      minLoanAmount: Number(form.minLoanAmount),
+      maxLoanAmount: Number(form.maxLoanAmount),
+      interestRate: Number(form.interestRate),
       interestType: form.interestType,
 
-      minTenure: numberValue(form.minTenure),
-      maxTenure: numberValue(form.maxTenure),
+      minTenure: Number(form.minTenure),
+      maxTenure: Number(form.maxTenure),
       tenureUnit: form.tenureUnit,
 
       processingFee: {
         type: form.processingFee.type,
-        value: numberValue(form.processingFee.value),
+        value: Number(form.processingFee.value),
       },
 
       repaymentFrequency: form.repaymentFrequency,
-      gracePeriodDays: numberValue(form.gracePeriodDays),
+      gracePeriodDays: Number(form.gracePeriodDays),
 
       latePaymentPenalty: {
         type: form.latePaymentPenalty.type,
-        value: numberValue(form.latePaymentPenalty.value),
+        value: Number(form.latePaymentPenalty.value),
       },
     };
 
     if (form.loanType === "VEHICLE") {
       payload.vehicleConfig = {
         vehicleCategories: form.vehicleConfig.vehicleCategories,
-        minDownPaymentPercentage: numberValue(
+        minDownPaymentPercentage: Number(
           form.vehicleConfig.minDownPaymentPercentage,
         ),
       };
@@ -277,11 +268,11 @@ export default function LoanProductForm({
 
     if (form.loanType === "GROUP") {
       payload.groupConfig = {
-        minGroupMembers: numberValue(form.groupConfig.minGroupMembers),
-        maxGroupMembers: numberValue(form.groupConfig.maxGroupMembers),
-        maxLoanPerMember: numberValue(form.groupConfig.maxLoanPerMember),
-        maxGroupLoanAmount: numberValue(form.groupConfig.maxGroupLoanAmount),
-        liabilityType: "JOINT",
+        minGroupMembers: Number(form.groupConfig.minGroupMembers),
+        maxGroupMembers: Number(form.groupConfig.maxGroupMembers),
+        maxLoanPerMember: Number(form.groupConfig.maxLoanPerMember),
+        maxGroupLoanAmount: Number(form.groupConfig.maxGroupLoanAmount),
+        liabilityType: form.groupConfig.liabilityType,
         memberGuaranteeRequired: form.groupConfig.memberGuaranteeRequired,
       };
     }

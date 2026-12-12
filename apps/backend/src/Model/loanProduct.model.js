@@ -179,7 +179,6 @@ const loanProductSchema = new mongoose.Schema(
 );
 
 loanProductSchema.index({ loanType: 1, isActive: 1 });
-loanProductSchema.index({ productCode: 1 }, { unique: true });
 
 const LoanProduct = mongoose.model('LoanProduct', loanProductSchema);
 

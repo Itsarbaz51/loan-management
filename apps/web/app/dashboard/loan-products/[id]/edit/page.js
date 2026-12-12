@@ -12,6 +12,10 @@ import Spinner from "@/components/ui/Spinner";
 
 import LoanProductForm from "@/components/loan-products/LoanProductForm";
 
+const extractData = (response) => {
+  return response?.data?.data ?? response?.data ?? response;
+};
+
 export default function EditLoanProductPage() {
   const params = useParams();
   const router = useRouter();
@@ -32,8 +36,7 @@ export default function EditLoanProductPage() {
       setError("");
 
       const response = await api(`/loan-products/${id}`);
-
-      const productData = response?.data ?? response;
+      const productData = extractData(response);
 
       if (!productData?._id) {
         throw new Error("Loan product not found.");
@@ -42,6 +45,7 @@ export default function EditLoanProductPage() {
       setProduct(productData);
     } catch (err) {
       setError(err.message || "Unable to fetch loan product.");
+      setProduct(null);
     } finally {
       setLoading(false);
     }
@@ -53,14 +57,28 @@ export default function EditLoanProductPage() {
 
   // Update product
   const handleUpdate = async (payload) => {
+    if (!id) {
+      throw new Error("Loan product ID is missing.");
+    }
+
     try {
       setSubmitting(true);
       setError("");
 
-      await api(`/loan-products/${id}`, {
+      const response = await api(`/loan-products/${id}`, {
         method: "PATCH",
         body: JSON.stringify(payload),
       });
+
+      if (response?.success === false) {
+        throw new Error(response.message || "Failed to update loan product.");
+      }
+
+      const updatedProduct = extractData(response);
+
+      if (updatedProduct?._id) {
+        setProduct(updatedProduct);
+      }
 
       router.push(`/dashboard/loan-products/${id}`);
       router.refresh();
@@ -72,7 +90,6 @@ export default function EditLoanProductPage() {
     }
   };
 
-  // Loading
   if (loading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
@@ -84,7 +101,6 @@ export default function EditLoanProductPage() {
     );
   }
 
-  // Error / Not Found
   if (error && !product) {
     return (
       <div className="mx-auto max-w-3xl space-y-5 py-10">
@@ -120,7 +136,6 @@ export default function EditLoanProductPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 pb-10">
-      {/* Page Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3">
           <Button
@@ -160,15 +175,7 @@ export default function EditLoanProductPage() {
         </div>
       </div>
 
-      {/* API Error */}
-      {error && (
-        <div className="flex items-center gap-3 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-          <AlertCircle size={18} />
-          {error}
-        </div>
-      )}
 
-      {/* Product Form */}
       <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
         <div className="flex items-start gap-3">
           <Pencil size={19} className="mt-0.5 shrink-0 text-primary" />
@@ -187,6 +194,7 @@ export default function EditLoanProductPage() {
       </div>
 
       <LoanProductForm
+        key={product._id}
         initialData={product}
         onSubmit={handleUpdate}
         submitting={submitting}

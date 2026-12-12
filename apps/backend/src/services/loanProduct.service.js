@@ -134,6 +134,7 @@ export const editLoanProduct = async (productId, data, adminId) => {
     throw ApiError.notFound('Loan product not found');
   }
 
+  // Check duplicate product code
   if (data.productCode) {
     const existingProduct = await LoanProduct.findOne({
       productCode: data.productCode.toUpperCase(),
@@ -145,22 +146,50 @@ export const editLoanProduct = async (productId, data, adminId) => {
     }
   }
 
+  const nextLoanType = data.loanType ?? product.loanType;
+
+  // Prepare updated data for validation
   const updatedData = {
     ...product.toObject(),
     ...data,
-    vehicleConfig:
-      data.vehicleConfig ??
-      product.vehicleConfig?.toObject?.() ??
-      product.vehicleConfig,
-    groupConfig:
-      data.groupConfig ??
-      product.groupConfig?.toObject?.() ??
-      product.groupConfig,
+    loanType: nextLoanType,
   };
 
+  // Keep only the configuration relevant to the selected loan type
+  if (nextLoanType === 'VEHICLE') {
+    updatedData.vehicleConfig =
+      data.vehicleConfig ??
+      product.vehicleConfig?.toObject?.() ??
+      product.vehicleConfig;
+  } else {
+    delete updatedData.vehicleConfig;
+  }
+
+  if (nextLoanType === 'GROUP') {
+    updatedData.groupConfig =
+      data.groupConfig ??
+      product.groupConfig?.toObject?.() ??
+      product.groupConfig;
+  } else {
+    delete updatedData.groupConfig;
+  }
+
+  // Validate complete updated product
   validateLoanProduct(updatedData);
 
+  // Apply changes
   Object.assign(product, data);
+
+  product.loanType = nextLoanType;
+
+  // Remove irrelevant configurations from the document
+  if (nextLoanType !== 'VEHICLE') {
+    product.set('vehicleConfig', undefined);
+  }
+
+  if (nextLoanType !== 'GROUP') {
+    product.set('groupConfig', undefined);
+  }
 
   if (data.productCode) {
     product.productCode = data.productCode.toUpperCase();
