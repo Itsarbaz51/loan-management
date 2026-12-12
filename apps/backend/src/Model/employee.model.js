@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import { ROLES } from '../config/roles.js';
 
-const userSchema = new mongoose.Schema(
+const employeeSchema = new mongoose.Schema(
   {
     employeeId: {
       type: String,
@@ -47,7 +47,7 @@ const userSchema = new mongoose.Schema(
       default: true,
     },
 
-    refreshTokenHash: {
+    refreshTokenEncrypted: {
       type: String,
       select: false,
       default: null,
@@ -66,11 +66,12 @@ const userSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-  },
+  }
 );
 
-userSchema.index({ role: 1, isActive: 1 });
+employeeSchema.index({ role: 1, isActive: 1 });
 
-const User = mongoose.model('User', userSchema);
 
-export default User;
+const Employee = mongoose.model('Employee', employeeSchema, 'employees');
+
+export default Employee;

@@ -6,7 +6,7 @@ import cookieParser from 'cookie-parser';
 
 
 import authRoutes from "./Routes/auth.routes.js";
-import userRoutes from "./Routes/user.routes.js";
+import employeeRoutes from './employee.routes.js';
 import errorHandler from "./middlewares/error.middleware.js";
 import { httpExceptionFilter } from './middlewares/httpExceptionFilter.middleware.js';
 import { httpResponseFilter } from './middlewares/httpResponseFilter.middleware.js';
@@ -59,7 +59,7 @@ app.get('/api/health', (req, res) => {
 app.use("/api/auth", authRoutes);
 
 // Employee management
-app.use("/api/users", userRoutes);
+app.use("/api/users", employeeRoutes);
 
 
 // 404

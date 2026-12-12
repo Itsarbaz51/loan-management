@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken';
-import User from '../Model/user.model.js';
+import User from '../Model/employee.model.js';
 
 export const protect = async (req, res, next) => {
   try {

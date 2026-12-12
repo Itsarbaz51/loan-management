@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 
-import User from '../Model/user.model.js';
+import User from '../Model/employee.model.js';
 import { getRolePermissions } from '../config/roles.js';
 import {
   generateTokens,

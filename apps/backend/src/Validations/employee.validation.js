@@ -18,7 +18,7 @@ export const createEmployeeSchema = z.object({
     email: z
       .string()
       .email()
-      .transform((v) => v.toLowerCase()),
+      .transform((value) => value.toLowerCase()),
 
     phone: z.string().optional(),
 

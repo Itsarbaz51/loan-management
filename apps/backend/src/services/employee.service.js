@@ -1,15 +1,15 @@
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 
-import User from '../Model/user.model.js';
+import User from '../Model/employee.model.js';
 import { getRolePermissions, ROLES } from '../config/roles.js';
 
 export const createEmployee = async (data, adminId) => {
   const email = data.email.toLowerCase();
 
-  const existing = await User.findOne({ email });
+  const existingEmployee = await Employee.findOne({ email });
 
-  if (existing) {
+  if (existingEmployee) {
     throw Object.assign(new Error('Employee email already exists'), {
       statusCode: 409,
     });
@@ -30,7 +30,7 @@ export const createEmployee = async (data, adminId) => {
     .slice(0, 10)
     .toUpperCase()}`;
 
-  const user = await User.create({
+  const employee = await User.create({
     employeeId,
     name: data.name,
     email,
@@ -41,20 +41,22 @@ export const createEmployee = async (data, adminId) => {
   });
 
   return {
-    id: user._id,
-    employeeId: user.employeeId,
-    name: user.name,
-    email: user.email,
-    phone: user.phone,
-    role: user.role,
-    permissions: getRolePermissions(user.role),
-    isActive: user.isActive,
+    id: employee._id,
+    employeeId: employee.employeeId,
+    name: employee.name,
+    email: employee.email,
+    phone: employee.phone,
+    role: employee.role,
+    permissions: getRolePermissions(employee.role),
+    isActive: employee.isActive,
   };
 };
 
 export const getEmployees = async () => {
-  return User.find()
-    .select('-password -refreshTokenHash')
+  return User.find({
+    role: { $ne: ROLES.ADMIN },
+  })
+    .select('-password -refreshTokenEncrypted')
     .sort({ createdAt: -1 })
     .lean();
 };
@@ -71,28 +73,24 @@ export const editEmployee = async (employeeId, data) => {
   if (employee.role === ROLES.ADMIN) {
     throw Object.assign(
       new Error('Admin cannot be updated through employee API'),
-      {
-        statusCode: 403,
-      },
+      { statusCode: 403 },
     );
   }
 
   if (data.role === ROLES.ADMIN) {
     throw Object.assign(
       new Error('Employee cannot be assigned the Admin role'),
-      {
-        statusCode: 403,
-      },
+      { statusCode: 403 },
     );
   }
 
   if (data.email) {
-    const existing = await User.findOne({
+    const existingEmployee = await User.findOne({
       email: data.email.toLowerCase(),
       _id: { $ne: employeeId },
     });
 
-    if (existing) {
+    if (existingEmployee) {
       throw Object.assign(new Error('Email is already in use'), {
         statusCode: 409,
       });
