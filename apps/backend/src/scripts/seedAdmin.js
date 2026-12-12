@@ -3,20 +3,25 @@ import 'dotenv/config';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 
-
-import User from '../Model/user.model.js';
+import Employee from '../Model/employee.model.js';
 import { ROLES } from '../config/roles.js';
 
 const seedAdmin = async () => {
   try {
-    const { ADMIN_NAME, ADMIN_EMAIL, ADMIN_PASSWORD } = process.env;
+    const { ADMIN_NAME, ADMIN_EMAIL, ADMIN_PASSWORD, MONGODB_URI } =
+      process.env;
 
     if (!ADMIN_NAME || !ADMIN_EMAIL || !ADMIN_PASSWORD) {
       throw new Error('Admin environment variables are missing');
     }
-    await mongoose.connect(process.env.MONGODB_URI);
 
-    const existingAdmin = await User.findOne({
+    if (!MONGODB_URI) {
+      throw new Error('MONGODB_URI is missing');
+    }
+
+    await mongoose.connect(MONGODB_URI);
+
+    const existingAdmin = await Employee.findOne({
       role: ROLES.ADMIN,
     });
 
@@ -27,7 +32,7 @@ const seedAdmin = async () => {
 
     const password = await bcrypt.hash(ADMIN_PASSWORD, 12);
 
-    const admin = await User.create({
+    const admin = await Employee.create({
       employeeId: 'ADMIN-001',
       name: ADMIN_NAME,
       email: ADMIN_EMAIL.toLowerCase(),
@@ -43,7 +48,9 @@ const seedAdmin = async () => {
     console.error('Admin seed error:', error.message);
     process.exitCode = 1;
   } finally {
-    await mongoose.disconnect();
+    if (mongoose.connection.readyState !== 0) {
+      await mongoose.disconnect();
+    }
   }
 };
 
