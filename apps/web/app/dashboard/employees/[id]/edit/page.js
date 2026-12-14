@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 
 import { api } from "@/lib/api";
-import EmployeeForm from "@/components/employees/EmployeeForm";
+import EmployeeForm from "@/components/form/EmployeeForm";
 
 export default function EditEmployeePage() {
   const params = useParams();

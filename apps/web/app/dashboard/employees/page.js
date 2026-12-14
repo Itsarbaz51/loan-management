@@ -1,6 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import {
+  useEffect,
+  useState,
+  useCallback,
+} from "react";
 
 import {
   Users,
@@ -16,39 +20,37 @@ import { api } from "@/lib/api";
 // UI Components
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
-import Modal from "@/components/ui/Modal";
 import Alert from "@/components/ui/Alert";
 
-// Employee Components
-import EmployeeForm from "@/components/employees/EmployeeForm";
+// Model Component
+import EmployeeModel from "@/components/model/EmployeeModel";
 
-// Table Components
+// Table Component
 import EmployeesTable from "@/components/tables/EmployeesTable";
 
 const PAGE_SIZE = 8;
 
 export default function EmployeesPage() {
-  // =====================================
+  // ==========================================
   // STATES
-  // =====================================
+  // ==========================================
 
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const [modalOpen, setModalOpen] = useState(false);
+
   const [selectedEmployee, setSelectedEmployee] =
     useState(null);
 
-  const [formSaving, setFormSaving] = useState(false);
-  const [formError, setFormError] = useState("");
   const [updatingId, setUpdatingId] = useState(null);
 
-  // =====================================
+  // ==========================================
   // FETCH EMPLOYEES
-  // =====================================
+  // ==========================================
 
-  const loadEmployees = async () => {
+  const loadEmployees = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
@@ -56,24 +58,29 @@ export default function EmployeesPage() {
       const result = await api("/employees");
 
       setEmployees(
-        Array.isArray(result.data) ? result.data : []
+        Array.isArray(result.data)
+          ? result.data
+          : []
       );
+
     } catch (err) {
+
       setError(
-        err.message || "Unable to load employees."
+        err?.message || "Unable to load employees."
       );
+
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     loadEmployees();
-  }, []);
+  }, [loadEmployees]);
 
-  // =====================================
+  // ==========================================
   // EMPLOYEE STATISTICS
-  // =====================================
+  // ==========================================
 
   const activeEmployees = employees.filter(
     (employee) => employee.isActive
@@ -91,6 +98,10 @@ export default function EmployeesPage() {
       )
       .filter(Boolean)
   ).size;
+
+  // ==========================================
+  // SUMMARY CARDS
+  // ==========================================
 
   const summaryCards = [
     {
@@ -119,83 +130,47 @@ export default function EmployeesPage() {
     },
   ];
 
-  // =====================================
-  // ADD EMPLOYEE
-  // =====================================
+  // ==========================================
+  // OPEN ADD EMPLOYEE MODEL
+  // ==========================================
 
   const openAddModal = () => {
     setSelectedEmployee(null);
-    setFormError("");
     setModalOpen(true);
   };
 
-  // =====================================
-  // EDIT EMPLOYEE
-  // =====================================
+  // ==========================================
+  // OPEN EDIT EMPLOYEE MODEL
+  // ==========================================
 
   const openEditModal = (employee) => {
     setSelectedEmployee(employee);
-    setFormError("");
     setModalOpen(true);
   };
 
-  // =====================================
-  // CLOSE MODAL
-  // =====================================
+  // ==========================================
+  // CLOSE EMPLOYEE MODEL
+  // ==========================================
 
   const closeModal = () => {
-    if (formSaving) return;
-
     setModalOpen(false);
     setSelectedEmployee(null);
-    setFormError("");
   };
 
-  // =====================================
-  // CREATE / UPDATE EMPLOYEE
-  // =====================================
-
-  const handleEmployeeSubmit = async (data) => {
-    try {
-      setFormSaving(true);
-      setFormError("");
-
-      if (selectedEmployee) {
-        const employeeId =
-          selectedEmployee._id || selectedEmployee.id;
-
-        await api(`/employees/${employeeId}`, {
-          method: "PATCH",
-          body: JSON.stringify(data),
-        });
-      } else {
-        await api("/employees", {
-          method: "POST",
-          body: JSON.stringify(data),
-        });
-      }
-
-      setModalOpen(false);
-      setSelectedEmployee(null);
-
-      await loadEmployees();
-    } catch (err) {
-      setFormError(
-        err.message || "Unable to save employee details."
-      );
-    } finally {
-      setFormSaving(false);
-    }
-  };
-
-  // =====================================
+  // ==========================================
   // ACTIVATE / DEACTIVATE EMPLOYEE
-  // =====================================
+  // ==========================================
 
   const handleStatusChange = async (employee) => {
     if (updatingId !== null) return;
 
-    const employeeId = employee._id || employee.id;
+    const employeeId =
+      employee._id || employee.id;
+
+    if (!employeeId) {
+      setError("Employee ID is missing.");
+      return;
+    }
 
     const action = employee.isActive
       ? "deactivate"
@@ -219,47 +194,64 @@ export default function EmployeesPage() {
       });
 
       await loadEmployees();
+
     } catch (err) {
+
       setError(
-        err.message || "Unable to update employee status."
+        err?.message ||
+          "Unable to update employee status."
       );
+
     } finally {
       setUpdatingId(null);
     }
   };
 
-  // =====================================
-  // PAGE RENDER
-  // =====================================
+  // ==========================================
+  // PAGE UI
+  // ==========================================
 
   return (
     <>
+
       <div className="space-y-7 pb-8 text-foreground">
 
-        {/* ============================= */}
+        {/* ================================== */}
         {/* PAGE HEADER */}
-        {/* ============================= */}
+        {/* ================================== */}
 
         <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+
           <div>
+
+            {/* BREADCRUMB */}
+
             <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
+
               <span>Management</span>
+
               <span>/</span>
 
               <span className="font-semibold text-primary">
                 Employees
               </span>
+
             </div>
+
+            {/* PAGE TITLE */}
 
             <h1 className="text-2xl font-bold tracking-tight text-foreground">
               Employee Management
             </h1>
 
             <p className="mt-1 text-sm text-muted-foreground">
-              Manage your workforce, employee accounts and
-              access roles.
+              Manage your workforce, employee accounts
+              and access roles.
             </p>
+
           </div>
+
+          {/* ADD EMPLOYEE BUTTON */}
 
           <Button
             type="button"
@@ -267,15 +259,18 @@ export default function EmployeesPage() {
             className="inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3"
           >
             <UserPlus size={18} />
+
             Add Employee
           </Button>
+
         </section>
 
-        {/* ============================= */}
-        {/* SUMMARY CARDS - UI CARD */}
-        {/* ============================= */}
+        {/* ================================== */}
+        {/* SUMMARY CARDS */}
+        {/* ================================== */}
 
         <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+
           {summaryCards.map((card) => {
             const Icon = card.icon;
 
@@ -284,8 +279,11 @@ export default function EmployeesPage() {
                 key={card.title}
                 className="rounded-2xl p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
               >
+
                 <div className="flex items-center justify-between gap-4">
+
                   <div>
+
                     <p className="text-sm font-medium text-muted-foreground">
                       {card.title}
                     </p>
@@ -293,6 +291,7 @@ export default function EmployeesPage() {
                     <h2 className="mt-3 text-3xl font-bold text-card-foreground">
                       {loading ? "—" : card.value}
                     </h2>
+
                   </div>
 
                   <div
@@ -300,19 +299,24 @@ export default function EmployeesPage() {
                   >
                     <Icon size={23} />
                   </div>
+
                 </div>
+
               </Card>
             );
           })}
+
         </section>
 
-        {/* ============================= */}
-        {/* ERROR - UI ALERT */}
-        {/* ============================= */}
+        {/* ================================== */}
+        {/* PAGE ERROR */}
+        {/* ================================== */}
 
         {error && (
           <Alert variant="destructive">
+
             <div className="flex items-center justify-between gap-3">
+
               <span>{error}</span>
 
               <Button
@@ -324,13 +328,15 @@ export default function EmployeesPage() {
               >
                 Retry
               </Button>
+
             </div>
+
           </Alert>
         )}
 
-        {/* ============================= */}
-        {/* REUSABLE EMPLOYEES TABLE */}
-        {/* ============================= */}
+        {/* ================================== */}
+        {/* EMPLOYEES TABLE COMPONENT */}
+        {/* ================================== */}
 
         <EmployeesTable
           employees={employees}
@@ -345,63 +351,24 @@ export default function EmployeesPage() {
 
       </div>
 
-      {/* ============================= */}
-      {/* ADD / EDIT - UI MODAL */}
-      {/* ============================= */}
+      {/* ==================================== */}
+      {/* EMPLOYEE MODEL COMPONENT */}
+      {/* ==================================== */}
 
-      <Modal
-        open={modalOpen}
-        onClose={closeModal}
-        title={
-          selectedEmployee
-            ? "Edit Employee"
-            : "Add New Employee"
-        }
-        description={
-          selectedEmployee
-            ? "Update employee information and role."
-            : "Create an employee account and assign a role."
-        }
-        className="max-w-2xl"
-      >
-        <div className="space-y-5">
+      {modalOpen && (
+        <EmployeeModel
+          key={
+            selectedEmployee?._id ||
+            selectedEmployee?.id ||
+            "new"
+          }
+          open={modalOpen}
+          initialData={selectedEmployee}
+          onClose={closeModal}
+          onSuccess={loadEmployees}
+        />
+      )}
 
-          {/* FORM ERROR */}
-
-          {formError && (
-            <Alert variant="destructive">
-              {formError}
-            </Alert>
-          )}
-
-          {/* FORM INFORMATION */}
-
-          <div className="flex items-center gap-2 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3">
-            <span className="size-2 rounded-full bg-primary" />
-
-            <p className="text-xs font-medium text-card-foreground">
-              {selectedEmployee
-                ? `Editing ${selectedEmployee.name}`
-                : "Enter employee account details"}
-            </p>
-          </div>
-
-          {/* EMPLOYEE FORM COMPONENT */}
-
-          <EmployeeForm
-            key={
-              selectedEmployee?._id ||
-              selectedEmployee?.id ||
-              "new"
-            }
-            initialData={selectedEmployee}
-            onSubmit={handleEmployeeSubmit}
-            loading={formSaving}
-            onCancel={closeModal}
-          />
-
-        </div>
-      </Modal>
     </>
   );
 }

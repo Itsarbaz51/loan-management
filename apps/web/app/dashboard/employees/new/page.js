@@ -11,7 +11,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 
-import EmployeeForm from "@/components/employees/EmployeeForm";
+import EmployeeForm from "@/components/form/EmployeeForm";
 import { api } from "@/lib/api";
 
 export default function NewEmployeePage() {
