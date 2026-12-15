@@ -18,10 +18,24 @@ export const ROLE_PERMISSIONS = {
     'users:read',
     'users:update',
 
+    // Customer Management
+    'customers:create',
+    'customers:read',
+    'customers:update',
+
     // Loan Products
     'loanProducts:create',
     'loanProducts:read',
     'loanProducts:update',
+
+    // Loan Applications
+    'loanApplications:create',
+    'loanApplications:read',
+    'loanApplications:update',
+    'loanApplications:review',
+    'loanApplications:approve',
+    'loanApplications:reject',
+    'loanApplications:cancel',
 
     'roles:manage',
     'settings:manage',
@@ -36,7 +50,10 @@ export const ROLE_PERMISSIONS = {
     'leads:read',
     'leads:assign',
     'customers:read',
-    'applications:read',
+
+    // Loan Applications
+    'loanApplications:read',
+    'loanApplications:review',
 
     // Loan Products
     'loanProducts:read',
@@ -46,14 +63,21 @@ export const ROLE_PERMISSIONS = {
 
   [ROLES.LOAN_OFFICER]: [
     'dashboard:read',
+
+    // Customers
     'customers:create',
     'customers:read',
     'customers:update',
+
     'documents:upload',
     'groups:create',
     'groups:read',
-    'applications:create',
-    'applications:read',
+
+    // Loan Applications
+    'loanApplications:create',
+    'loanApplications:read',
+    'loanApplications:update',
+    'loanApplications:cancel',
 
     // Loan Products
     'loanProducts:read',
@@ -62,7 +86,11 @@ export const ROLE_PERMISSIONS = {
   [ROLES.VERIFICATION_OFFICER]: [
     'dashboard:read',
     'customers:read',
-    'applications:read',
+
+    // Loan Applications
+    'loanApplications:read',
+    'loanApplications:review',
+
     'documents:read',
     'verification:perform',
   ],
@@ -70,7 +98,13 @@ export const ROLE_PERMISSIONS = {
   [ROLES.CREDIT_MANAGER]: [
     'dashboard:read',
     'customers:read',
-    'applications:read',
+
+    // Loan Applications
+    'loanApplications:read',
+    'loanApplications:review',
+    'loanApplications:approve',
+    'loanApplications:reject',
+
     'verification:read',
     'credit:authorize',
     'loans:approve:limited',
@@ -78,7 +112,12 @@ export const ROLE_PERMISSIONS = {
 
   [ROLES.APPROVING_AUTHORITY]: [
     'dashboard:read',
-    'applications:read',
+
+    // Loan Applications
+    'loanApplications:read',
+    'loanApplications:approve',
+    'loanApplications:reject',
+
     'loans:approve',
     'reports:read',
   ],

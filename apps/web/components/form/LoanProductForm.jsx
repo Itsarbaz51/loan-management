@@ -7,14 +7,17 @@ import {
   Users,
   FileText,
   Settings2,
-  Info,
+  CalendarDays,
 } from "lucide-react";
 
 import Button from "@/components/ui/Button";
 import Card, { CardContent, CardHeader } from "@/components/ui/Card";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
-import { CalendarDays } from "lucide-react";
+
+import PersonalLoanProductForm from "@/components/form/PersonalLoanProductForm";
+import VehicleLoanProductForm from "@/components/form/VehicleLoanProductForm";
+import GroupLoanProductForm from "@/components/form/GroupLoanProductForm";
 
 const defaultForm = {
   productName: "",
@@ -44,9 +47,22 @@ const defaultForm = {
     value: "0",
   },
 
+  personalConfig: {
+    minAge: "21",
+    maxAge: "60",
+    minMonthlyIncome: "15000",
+    maxExistingEmiRatio: "50",
+    minEmploymentMonths: "6",
+    bankStatementRequired: true,
+    bankStatementMonths: "6",
+  },
+
   vehicleConfig: {
     vehicleCategories: ["TWO_WHEELER"],
     minDownPaymentPercentage: "10",
+    maxLtvPercentage: "90",
+    vehicleCondition: "BOTH",
+    maxUsedVehicleAgeYears: "10",
   },
 
   groupConfig: {
@@ -58,12 +74,6 @@ const defaultForm = {
     memberGuaranteeRequired: true,
   },
 };
-
-const vehicleCategories = [
-  { value: "TWO_WHEELER", label: "Two Wheeler" },
-  { value: "FOUR_WHEELER", label: "Four Wheeler" },
-  { value: "COMMERCIAL", label: "Commercial Vehicle" },
-];
 
 const loanTypes = [
   { value: "PERSONAL", label: "Personal Loan" },
@@ -113,42 +123,48 @@ export default function LoanProductForm({
   const [form, setForm] = useState(defaultForm);
   const [formError, setFormError] = useState("");
 
+  // Load existing data for Edit form
   useEffect(() => {
-    if (!initialData) return;
+    if (!initialData) {
+      setForm(defaultForm);
+      return;
+    }
 
     setForm((previous) => ({
       ...previous,
       ...initialData,
 
       processingFee: {
-        ...previous.processingFee,
-        ...(initialData.processingFee || {}),
-        value: initialData.processingFee?.value ?? previous.processingFee.value,
+        ...defaultForm.processingFee,
+        ...initialData.processingFee,
       },
 
       latePaymentPenalty: {
-        ...previous.latePaymentPenalty,
-        ...(initialData.latePaymentPenalty || {}),
-        value:
-          initialData.latePaymentPenalty?.value ??
-          previous.latePaymentPenalty.value,
+        ...defaultForm.latePaymentPenalty,
+        ...initialData.latePaymentPenalty,
+      },
+
+      personalConfig: {
+        ...defaultForm.personalConfig,
+        ...(initialData.personalConfig || {}),
       },
 
       vehicleConfig: {
-        ...previous.vehicleConfig,
+        ...defaultForm.vehicleConfig,
         ...(initialData.vehicleConfig || {}),
         vehicleCategories:
           initialData.vehicleConfig?.vehicleCategories ||
-          previous.vehicleConfig.vehicleCategories,
+          defaultForm.vehicleConfig.vehicleCategories,
       },
 
       groupConfig: {
-        ...previous.groupConfig,
+        ...defaultForm.groupConfig,
         ...(initialData.groupConfig || {}),
       },
     }));
   }, [initialData]);
 
+  // Common field update
   const updateField = (field, value) => {
     setForm((previous) => ({
       ...previous,
@@ -156,6 +172,7 @@ export default function LoanProductForm({
     }));
   };
 
+  // Nested configuration update
   const updateNestedField = (section, field, value) => {
     setForm((previous) => ({
       ...previous,
@@ -166,22 +183,12 @@ export default function LoanProductForm({
     }));
   };
 
-  const toggleVehicleCategory = (category) => {
-    setForm((previous) => {
-      const categories = previous.vehicleConfig.vehicleCategories;
-
-      return {
-        ...previous,
-        vehicleConfig: {
-          ...previous.vehicleConfig,
-          vehicleCategories: categories.includes(category)
-            ? categories.filter((item) => item !== category)
-            : [...categories, category],
-        },
-      };
-    });
+  // Configuration callback for separate forms
+  const updateConfig = (section) => (field, value) => {
+    updateNestedField(section, field, value);
   };
 
+  // Form validation
   const validateForm = () => {
     if (numberValue(form.minLoanAmount) > numberValue(form.maxLoanAmount)) {
       return "Minimum loan amount cannot exceed maximum loan amount.";
@@ -191,32 +198,101 @@ export default function LoanProductForm({
       return "Minimum tenure cannot exceed maximum tenure.";
     }
 
-    if (
-      form.loanType === "VEHICLE" &&
-      form.vehicleConfig.vehicleCategories.length === 0
-    ) {
-      return "Select at least one vehicle category.";
+    if (numberValue(form.interestRate) <= 0) {
+      return "Interest rate must be greater than zero.";
     }
 
-    if (
-      form.loanType === "GROUP" &&
-      numberValue(form.groupConfig.minGroupMembers) >
-        numberValue(form.groupConfig.maxGroupMembers)
-    ) {
-      return "Minimum group members cannot exceed maximum group members.";
+    // Personal Loan Validation
+    if (form.loanType === "PERSONAL") {
+      const config = form.personalConfig;
+
+      if (numberValue(config.minAge) > numberValue(config.maxAge)) {
+        return "Minimum age cannot exceed maximum age.";
+      }
+
+      if (numberValue(config.minAge) < 18 || numberValue(config.maxAge) > 100) {
+        return "Please enter a valid age range.";
+      }
+
+      if (numberValue(config.maxExistingEmiRatio) > 100) {
+        return "Existing EMI ratio cannot exceed 100%.";
+      }
+
+      if (
+        config.bankStatementRequired &&
+        numberValue(config.bankStatementMonths) < 1
+      ) {
+        return "Bank statement duration must be at least 1 month.";
+      }
     }
 
-    if (
-      form.loanType === "GROUP" &&
-      numberValue(form.groupConfig.maxLoanPerMember) >
-        numberValue(form.groupConfig.maxGroupLoanAmount)
-    ) {
-      return "Maximum loan per member cannot exceed maximum group loan amount.";
+    // Vehicle Loan Validation
+    if (form.loanType === "VEHICLE") {
+      const config = form.vehicleConfig;
+
+      if (!config.vehicleCategories?.length) {
+        return "Select at least one vehicle category.";
+      }
+
+      if (
+        numberValue(config.minDownPaymentPercentage) < 0 ||
+        numberValue(config.minDownPaymentPercentage) > 100
+      ) {
+        return "Down payment percentage must be between 0 and 100.";
+      }
+
+      if (
+        numberValue(config.maxLtvPercentage) < 0 ||
+        numberValue(config.maxLtvPercentage) > 100
+      ) {
+        return "Maximum LTV must be between 0 and 100.";
+      }
+
+      if (
+        config.vehicleCondition !== "NEW" &&
+        numberValue(config.maxUsedVehicleAgeYears) < 0
+      ) {
+        return "Please enter a valid used vehicle age.";
+      }
+    }
+
+    // Group Loan Validation
+    if (form.loanType === "GROUP") {
+      const config = form.groupConfig;
+
+      if (
+        numberValue(config.minGroupMembers) >
+        numberValue(config.maxGroupMembers)
+      ) {
+        return "Minimum group members cannot exceed maximum group members.";
+      }
+
+      if (
+        numberValue(config.maxLoanPerMember) <= 0 ||
+        numberValue(config.maxGroupLoanAmount) <= 0
+      ) {
+        return "Group loan limits must be greater than zero.";
+      }
+
+      const memberCapacity =
+        numberValue(config.maxLoanPerMember) *
+        numberValue(config.maxGroupMembers);
+
+      if (memberCapacity < numberValue(config.maxGroupLoanAmount)) {
+        return "Maximum group loan amount exceeds total member lending capacity.";
+      }
+
+      if (
+        numberValue(form.maxLoanAmount) > numberValue(config.maxGroupLoanAmount)
+      ) {
+        return "Maximum product loan amount cannot exceed maximum group loan amount.";
+      }
     }
 
     return "";
   };
 
+  // Submit form
   const handleSubmit = async (event) => {
     event.preventDefault();
     setFormError("");
@@ -234,45 +310,80 @@ export default function LoanProductForm({
       description: form.description.trim(),
       loanType: form.loanType,
 
-      minLoanAmount: Number(form.minLoanAmount),
-      maxLoanAmount: Number(form.maxLoanAmount),
-      interestRate: Number(form.interestRate),
+      minLoanAmount: numberValue(form.minLoanAmount),
+      maxLoanAmount: numberValue(form.maxLoanAmount),
+      interestRate: numberValue(form.interestRate),
       interestType: form.interestType,
 
-      minTenure: Number(form.minTenure),
-      maxTenure: Number(form.maxTenure),
+      minTenure: numberValue(form.minTenure),
+      maxTenure: numberValue(form.maxTenure),
       tenureUnit: form.tenureUnit,
 
       processingFee: {
         type: form.processingFee.type,
-        value: Number(form.processingFee.value),
+        value: numberValue(form.processingFee.value),
       },
 
       repaymentFrequency: form.repaymentFrequency,
-      gracePeriodDays: Number(form.gracePeriodDays),
+      gracePeriodDays: numberValue(form.gracePeriodDays),
 
       latePaymentPenalty: {
         type: form.latePaymentPenalty.type,
-        value: Number(form.latePaymentPenalty.value),
+        value: numberValue(form.latePaymentPenalty.value),
       },
     };
 
-    if (form.loanType === "VEHICLE") {
-      payload.vehicleConfig = {
-        vehicleCategories: form.vehicleConfig.vehicleCategories,
-        minDownPaymentPercentage: Number(
-          form.vehicleConfig.minDownPaymentPercentage,
+    // Personal configuration
+    if (form.loanType === "PERSONAL") {
+      payload.personalConfig = {
+        minAge: numberValue(form.personalConfig.minAge),
+        maxAge: numberValue(form.personalConfig.maxAge),
+        minMonthlyIncome: numberValue(form.personalConfig.minMonthlyIncome),
+        maxExistingEmiRatio: numberValue(
+          form.personalConfig.maxExistingEmiRatio,
+        ),
+        minEmploymentMonths: numberValue(
+          form.personalConfig.minEmploymentMonths,
+        ),
+        bankStatementRequired: form.personalConfig.bankStatementRequired,
+        bankStatementMonths: numberValue(
+          form.personalConfig.bankStatementMonths,
         ),
       };
     }
 
+    // Vehicle configuration
+    if (form.loanType === "VEHICLE") {
+      payload.vehicleConfig = {
+        vehicleCategories: form.vehicleConfig.vehicleCategories,
+
+        minDownPaymentPercentage: numberValue(
+          form.vehicleConfig.minDownPaymentPercentage,
+        ),
+
+        maxLtvPercentage: numberValue(form.vehicleConfig.maxLtvPercentage),
+
+        vehicleCondition: form.vehicleConfig.vehicleCondition,
+
+        maxUsedVehicleAgeYears: numberValue(
+          form.vehicleConfig.maxUsedVehicleAgeYears,
+        ),
+      };
+    }
+
+    // Group configuration
     if (form.loanType === "GROUP") {
       payload.groupConfig = {
-        minGroupMembers: Number(form.groupConfig.minGroupMembers),
-        maxGroupMembers: Number(form.groupConfig.maxGroupMembers),
-        maxLoanPerMember: Number(form.groupConfig.maxLoanPerMember),
-        maxGroupLoanAmount: Number(form.groupConfig.maxGroupLoanAmount),
+        minGroupMembers: numberValue(form.groupConfig.minGroupMembers),
+
+        maxGroupMembers: numberValue(form.groupConfig.maxGroupMembers),
+
+        maxLoanPerMember: numberValue(form.groupConfig.maxLoanPerMember),
+
+        maxGroupLoanAmount: numberValue(form.groupConfig.maxGroupLoanAmount),
+
         liabilityType: form.groupConfig.liabilityType,
+
         memberGuaranteeRequired: form.groupConfig.memberGuaranteeRequired,
       };
     }
@@ -287,7 +398,7 @@ export default function LoanProductForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {formError && (
-        <div className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+        <div className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 w-full py-3 text-sm text-destructive">
           {formError}
         </div>
       )}
@@ -452,7 +563,7 @@ export default function LoanProductForm({
         </CardContent>
       </Card>
 
-      {/* Processing Fee and Penalty */}
+      {/* Fees and Penalties */}
       <Card>
         <CardHeader>
           <SectionHeading
@@ -514,71 +625,42 @@ export default function LoanProductForm({
         </CardContent>
       </Card>
 
-      {/* Vehicle Configuration */}
+      {/* Personal Loan Configuration */}
+      {form.loanType === "PERSONAL" && (
+        <Card>
+          <CardHeader>
+            <SectionHeading
+              icon={Users}
+              title="Personal Loan Configuration"
+              description="Configure personal loan eligibility requirements."
+            />
+          </CardHeader>
+
+          <CardContent className="pt-0">
+            <PersonalLoanProductForm
+              value={form.personalConfig}
+              onChange={updateConfig("personalConfig")}
+            />
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Vehicle Loan Configuration */}
       {form.loanType === "VEHICLE" && (
         <Card>
           <CardHeader>
             <SectionHeading
               icon={CarFront}
               title="Vehicle Loan Configuration"
-              description="Configure supported vehicle categories and down payment."
+              description="Configure vehicle categories, condition and financing limits."
             />
           </CardHeader>
 
-          <CardContent className="space-y-5 pt-0">
-            <div>
-              <p className="mb-3 text-sm font-medium text-foreground">
-                Vehicle Categories
-              </p>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                {vehicleCategories.map((category) => {
-                  const checked = form.vehicleConfig.vehicleCategories.includes(
-                    category.value,
-                  );
-
-                  return (
-                    <label
-                      key={category.value}
-                      className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors ${
-                        checked
-                          ? "border-primary bg-primary/5"
-                          : "border-border hover:bg-accent/40"
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleVehicleCategory(category.value)}
-                        className="size-4 accent-primary"
-                      />
-                      <span className="text-sm font-medium text-foreground">
-                        {category.label}
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="max-w-md">
-              <Input
-                label="Minimum Down Payment (%)"
-                type="number"
-                min="0"
-                max="100"
-                step="0.01"
-                value={form.vehicleConfig.minDownPaymentPercentage}
-                onChange={(e) =>
-                  updateNestedField(
-                    "vehicleConfig",
-                    "minDownPaymentPercentage",
-                    e.target.value,
-                  )
-                }
-                required
-              />
-            </div>
+          <CardContent className="pt-0">
+            <VehicleLoanProductForm
+              value={form.vehicleConfig}
+              onChange={updateConfig("vehicleConfig")}
+            />
           </CardContent>
         </Card>
       )}
@@ -589,116 +671,16 @@ export default function LoanProductForm({
           <CardHeader>
             <SectionHeading
               icon={Users}
-              title="Group Loan – Joint Liability Group"
-              description="Configure JLG membership, member limits and joint liability."
+              title="Group Loan Configuration (JLG)"
+              description="Configure group membership, loan limits and liability."
             />
           </CardHeader>
 
-          <CardContent className="space-y-5 pt-0">
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              <Input
-                label="Minimum Group Members"
-                type="number"
-                min="1"
-                value={form.groupConfig.minGroupMembers}
-                onChange={(e) =>
-                  updateNestedField(
-                    "groupConfig",
-                    "minGroupMembers",
-                    e.target.value,
-                  )
-                }
-                required
-              />
-
-              <Input
-                label="Maximum Group Members"
-                type="number"
-                min="1"
-                value={form.groupConfig.maxGroupMembers}
-                onChange={(e) =>
-                  updateNestedField(
-                    "groupConfig",
-                    "maxGroupMembers",
-                    e.target.value,
-                  )
-                }
-                required
-              />
-
-              <Input
-                label="Maximum Loan Per Member (₹)"
-                type="number"
-                min="1"
-                value={form.groupConfig.maxLoanPerMember}
-                onChange={(e) =>
-                  updateNestedField(
-                    "groupConfig",
-                    "maxLoanPerMember",
-                    e.target.value,
-                  )
-                }
-                required
-              />
-
-              <Input
-                label="Maximum Group Loan Amount (₹)"
-                type="number"
-                min="1"
-                value={form.groupConfig.maxGroupLoanAmount}
-                onChange={(e) =>
-                  updateNestedField(
-                    "groupConfig",
-                    "maxGroupLoanAmount",
-                    e.target.value,
-                  )
-                }
-                required
-              />
-            </div>
-
-            <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
-              <div className="flex items-start gap-3">
-                <Info size={19} className="mt-0.5 shrink-0 text-primary" />
-                <div>
-                  <p className="font-semibold text-foreground">
-                    Joint Liability Model
-                  </p>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    All group members share joint responsibility for repayment
-                    according to the JLG agreement.
-                  </p>
-                  <p className="mt-2 text-xs font-semibold text-primary">
-                    Liability Type: JOINT
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-4">
-              <input
-                type="checkbox"
-                checked={form.groupConfig.memberGuaranteeRequired}
-                onChange={(e) =>
-                  updateNestedField(
-                    "groupConfig",
-                    "memberGuaranteeRequired",
-                    e.target.checked,
-                  )
-                }
-                className="mt-0.5 size-4 accent-primary"
-              />
-
-              <span>
-                <span className="block text-sm font-medium text-foreground">
-                  Member Guarantee Required
-                </span>
-                <span className="mt-1 block text-xs text-muted-foreground">
-                  Require members to provide a mutual guarantee as per the
-                  group's joint liability arrangement.
-                </span>
-              </span>
-            </label>
+          <CardContent className="pt-0">
+            <GroupLoanProductForm
+              value={form.groupConfig}
+              onChange={updateConfig("groupConfig")}
+            />
           </CardContent>
         </Card>
       )}

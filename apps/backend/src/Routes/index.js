@@ -3,16 +3,20 @@ import express from 'express';
 import authRoutes from './auth.routes.js';
 import employeeRoutes from './employee.routes.js';
 import loanProductRoutes from './loanProduct.routes.js';
+import customerRoutes from './customer.routes.js';
+import loanApplicationRoutes from "./loanApplication.routes.js"
 
 const router = express.Router();
 
-// Authentication Routes
+
 router.use('/auth', authRoutes);
 
-// Employee Management Routes
 router.use('/employees', employeeRoutes);
 
-// Loan Products Routes
 router.use('/loan-products', loanProductRoutes);
+
+router.use("/customers", customerRoutes);
+
+router.use('/loan-application', loanApplicationRoutes);
 
 export default router;

@@ -16,7 +16,11 @@ const validate = (schema) => (req, res, next) => {
     });
   }
 
-  req.body = result.data.body;
+  req.body = result.data.body ?? req.body;
+
+  req.validatedParams = result.data.params ?? req.params;
+
+  req.validatedQuery = result.data.query ?? req.query;
 
   next();
 };

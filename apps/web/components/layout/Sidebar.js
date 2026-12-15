@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -23,7 +22,8 @@ const mainMenu = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { name: "Employees", href: "/dashboard/employees", icon: Users },
   { name: "Loan Products", href: "/dashboard/loan-products", icon: Wallet },
-  { name: "Applications", href: "/dashboard/applications", icon: FileText },
+  { name: "Customer", href: "/dashboard/customers", icon: Wallet },
+  { name: "Applications", href: "/dashboard/loan-applications", icon: FileText },
 ];
 
 const administrationMenu = [
@@ -65,9 +65,7 @@ export default function Sidebar() {
             {item.name}
           </span>
 
-          {active && (
-            <ChevronRight size={16} strokeWidth={2.5} />
-          )}
+          {active && <ChevronRight size={16} strokeWidth={2.5} />}
         </Link>
       );
     });
@@ -75,10 +73,10 @@ export default function Sidebar() {
   return (
     <>
       {/* Mobile Menu Button */}
-      <button 
+      <button
         type="button"
         onClick={() => setMobileOpen(true)}
-        className="fixed left-4 top-4 z-40 flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/20 transition hover:opacity-90 lg:hidden"
+        className="fixed left-4 top-4 z-40 flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-white shadow-lg shadow-primary/20 transition hover:opacity-90 lg:hidden"
         aria-label="Open navigation menu"
       >
         <Menu size={21} />
@@ -96,12 +94,12 @@ export default function Sidebar() {
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-transform duration-300 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground transition-transform duration-300 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
         {/* Logo */}
-        <div className="flex h-20 items-center justify-between border-b border-sidebar-border px-5">
+        <div className="flex h-20 items-center justify-between px-5">
           <Link
             href="/dashboard"
             onClick={() => setMobileOpen(false)}
@@ -138,9 +136,7 @@ export default function Sidebar() {
               Main Menu
             </p>
 
-            <div className="space-y-1.5">
-              {renderMenu(mainMenu)}
-            </div>
+            <div className="space-y-1.5">{renderMenu(mainMenu)}</div>
           </div>
 
           <div>
@@ -148,14 +144,12 @@ export default function Sidebar() {
               Administration
             </p>
 
-            <div className="space-y-1.5">
-              {renderMenu(administrationMenu)}
-            </div>
+            <div className="space-y-1.5">{renderMenu(administrationMenu)}</div>
           </div>
         </nav>
 
         {/* Help Section */}
-        <div className="border-t border-sidebar-border p-4">
+        <div className="p-4">
           <div className="relative overflow-hidden rounded-2xl border border-primary/20 bg-primary/10 p-4">
             <div className="absolute -right-5 -top-6 h-20 w-20 rounded-full bg-primary/10 blur-xl" />
 
@@ -164,9 +158,7 @@ export default function Sidebar() {
                 <Headset size={19} />
               </div>
 
-              <h3 className="text-sm font-bold text-foreground">
-                Need Help?
-              </h3>
+              <h3 className="text-sm font-bold text-foreground">Need Help?</h3>
 
               <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
                 Manage your microfinance operations from one place.

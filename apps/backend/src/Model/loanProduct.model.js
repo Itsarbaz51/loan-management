@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 
 const loanProductSchema = new mongoose.Schema(
   {
+    // Basic Information
     productName: {
       type: String,
       required: true,
@@ -28,6 +29,7 @@ const loanProductSchema = new mongoose.Schema(
       required: true,
     },
 
+    // Common Loan Amount
     minLoanAmount: {
       type: Number,
       required: true,
@@ -40,6 +42,7 @@ const loanProductSchema = new mongoose.Schema(
       min: 1,
     },
 
+    // Interest
     interestRate: {
       type: Number,
       required: true,
@@ -52,6 +55,7 @@ const loanProductSchema = new mongoose.Schema(
       required: true,
     },
 
+    // Tenure
     minTenure: {
       type: Number,
       required: true,
@@ -70,6 +74,7 @@ const loanProductSchema = new mongoose.Schema(
       default: 'MONTH',
     },
 
+    // Processing Fee
     processingFee: {
       type: {
         type: String,
@@ -83,6 +88,7 @@ const loanProductSchema = new mongoose.Schema(
       },
     },
 
+    // Repayment
     repaymentFrequency: {
       type: String,
       enum: ['WEEKLY', 'BIWEEKLY', 'MONTHLY'],
@@ -95,6 +101,7 @@ const loanProductSchema = new mongoose.Schema(
       min: 0,
     },
 
+    // Late Payment Penalty
     latePaymentPenalty: {
       type: {
         type: String,
@@ -108,6 +115,53 @@ const loanProductSchema = new mongoose.Schema(
       },
     },
 
+    // ==================================
+    // PERSONAL LOAN CONFIGURATION
+    // ==================================
+    personalConfig: {
+      minAge: {
+        type: Number,
+        min: 18,
+        max: 100,
+      },
+
+      maxAge: {
+        type: Number,
+        min: 18,
+        max: 100,
+      },
+
+      minMonthlyIncome: {
+        type: Number,
+        min: 0,
+      },
+
+      maxExistingEmiRatio: {
+        type: Number,
+        min: 0,
+        max: 100,
+      },
+
+      minEmploymentMonths: {
+        type: Number,
+        min: 0,
+      },
+
+      bankStatementRequired: {
+        type: Boolean,
+        default: true,
+      },
+
+      bankStatementMonths: {
+        type: Number,
+        min: 0,
+        default: 6,
+      },
+    },
+
+    // ==================================
+    // VEHICLE LOAN CONFIGURATION
+    // ==================================
     vehicleConfig: {
       vehicleCategories: [
         {
@@ -121,8 +175,28 @@ const loanProductSchema = new mongoose.Schema(
         min: 0,
         max: 100,
       },
+
+      maxLtvPercentage: {
+        type: Number,
+        min: 0,
+        max: 100,
+      },
+
+      vehicleCondition: {
+        type: String,
+        enum: ['NEW', 'USED', 'BOTH'],
+        default: 'NEW',
+      },
+
+      maxUsedVehicleAgeYears: {
+        type: Number,
+        min: 0,
+      },
     },
 
+    // ==================================
+    // GROUP LOAN CONFIGURATION (JLG)
+    // ==================================
     groupConfig: {
       minGroupMembers: {
         type: Number,
@@ -156,11 +230,13 @@ const loanProductSchema = new mongoose.Schema(
       },
     },
 
+    // Status
     isActive: {
       type: Boolean,
       default: true,
     },
 
+    // Created / Updated By
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Employee',
@@ -178,6 +254,7 @@ const loanProductSchema = new mongoose.Schema(
   },
 );
 
+// Indexes
 loanProductSchema.index({ loanType: 1, isActive: 1 });
 
 const LoanProduct = mongoose.model('LoanProduct', loanProductSchema);

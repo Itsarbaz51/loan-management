@@ -22,7 +22,7 @@ export const createEmployeeSchema = z.object({
 
     phone: z.string().optional(),
 
-    password: z.string().min(12).max(100),
+    password: z.string().min(2).max(100),
 
     role: z.enum(employeeRoles),
   }),
@@ -41,7 +41,7 @@ export const editEmployeeSchema = z.object({
 
       phone: z.string().optional(),
 
-      password: z.string().min(12).max(100).optional().or(z.literal('')),
+      password: z.string().min(2).max(100).optional().or(z.literal('')),
 
       role: z.enum(employeeRoles).optional(),
 

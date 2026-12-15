@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 
-import User from '../Model/employee.model.js';
+import Employee from '../Model/employee.model.js';
 import { getRolePermissions, ROLES } from '../config/roles.js';
 
 export const createEmployee = async (data, adminId) => {
@@ -30,7 +30,7 @@ export const createEmployee = async (data, adminId) => {
     .slice(0, 10)
     .toUpperCase()}`;
 
-  const employee = await User.create({
+  const employee = await Employee.create({
     employeeId,
     name: data.name,
     email,
@@ -53,7 +53,7 @@ export const createEmployee = async (data, adminId) => {
 };
 
 export const getEmployees = async () => {
-  return User.find({
+  return Employee.find({
     role: { $ne: ROLES.ADMIN },
   })
     .select('-password -refreshTokenEncrypted')
@@ -62,7 +62,7 @@ export const getEmployees = async () => {
 };
 
 export const editEmployee = async (employeeId, data) => {
-  const employee = await User.findById(employeeId);
+  const employee = await Employee.findById(employeeId);
 
   if (!employee) {
     throw Object.assign(new Error('Employee not found'), {
@@ -85,7 +85,7 @@ export const editEmployee = async (employeeId, data) => {
   }
 
   if (data.email) {
-    const existingEmployee = await User.findOne({
+    const existingEmployee = await Employee.findOne({
       email: data.email.toLowerCase(),
       _id: { $ne: employeeId },
     });

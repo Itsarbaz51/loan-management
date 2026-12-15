@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+
 import {
   ArrowLeft,
   Pencil,
@@ -17,9 +18,15 @@ import {
   Loader2,
   FileText,
   Settings2,
+  UserRound,
+  ShieldCheck,
+  Wallet,
+  BriefcaseBusiness,
+  Building2,
 } from "lucide-react";
 
 import { api } from "@/lib/api";
+
 import Button from "@/components/ui/Button";
 import Card, {
   CardContent,
@@ -36,7 +43,7 @@ const formatCurrency = (value) =>
   }).format(Number(value || 0));
 
 const formatLabel = (value) =>
-  value
+  value !== undefined && value !== null && value !== ""
     ? value
         .toString()
         .toLowerCase()
@@ -44,18 +51,58 @@ const formatLabel = (value) =>
         .replace(/\b\w/g, (char) => char.toUpperCase())
     : "N/A";
 
+const formatPercentage = (value) =>
+  value !== undefined && value !== null && value !== "" ? `${value}%` : "N/A";
+
+const formatBoolean = (value) =>
+  value === true ? "Required" : value === false ? "Not Required" : "N/A";
+
+const formatDate = (value) =>
+  value
+    ? new Date(value).toLocaleString("en-IN", {
+        dateStyle: "medium",
+        timeStyle: "short",
+      })
+    : "N/A";
+
 const Detail = ({ label, value }) => (
   <div className="rounded-xl border border-border bg-background p-4">
     <p className="text-xs font-medium text-muted-foreground">{label}</p>
-    <p className="mt-2 text-sm font-semibold text-foreground">
+
+    <p className="mt-2 break-words text-sm font-semibold text-foreground">
       {value ?? "N/A"}
     </p>
   </div>
 );
 
+const SectionHeader = ({ icon: Icon, title, description }) => (
+  <CardHeader>
+    <CardTitle className="flex items-center gap-2">
+      <Icon size={20} className="text-primary" />
+      {title}
+    </CardTitle>
+
+    <CardDescription className="mt-1">{description}</CardDescription>
+  </CardHeader>
+);
+
+const extractProduct = (response) => {
+  const data = response?.data ?? response;
+
+  return (
+    data?.data?.loanProduct ??
+    data?.data?.product ??
+    data?.data ??
+    data?.loanProduct ??
+    data?.product ??
+    data
+  );
+};
+
 export default function LoanProductDetailsPage() {
   const params = useParams();
   const router = useRouter();
+
   const id = params?.id;
 
   const [product, setProduct] = useState(null);
@@ -63,32 +110,36 @@ export default function LoanProductDetailsPage() {
   const [error, setError] = useState("");
   const [updatingStatus, setUpdatingStatus] = useState(false);
 
-  const fetchProduct = async () => {
+  // Fetch Product Details
+  const fetchProduct = useCallback(async () => {
+    if (!id) return;
+
     try {
       setLoading(true);
       setError("");
 
       const response = await api(`/loan-products/${id}`);
-      const data = response?.data ?? response;
 
-      const productData = data?.loanProduct ?? data?.product ?? data;
+      const productData = extractProduct(response);
 
-      if (!productData || !productData._id) {
+      if (!productData?._id) {
         throw new Error("Loan product details not found.");
       }
 
       setProduct(productData);
     } catch (err) {
       setError(err.message || "Unable to load loan product.");
+      setProduct(null);
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    if (id) fetchProduct();
   }, [id]);
 
+  useEffect(() => {
+    fetchProduct();
+  }, [fetchProduct]);
+
+  // Activate / Deactivate Product
   const handleStatusToggle = async () => {
     if (!product || updatingStatus) return;
 
@@ -100,7 +151,9 @@ export default function LoanProductDetailsPage() {
 
       await api(`/loan-products/${id}/status`, {
         method: "PATCH",
-        body: JSON.stringify({ isActive: nextStatus }),
+        body: JSON.stringify({
+          isActive: nextStatus,
+        }),
       });
 
       setProduct((previous) => ({
@@ -114,31 +167,46 @@ export default function LoanProductDetailsPage() {
     }
   };
 
+  // Loading
   if (loading) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
-        <Loader2 className="size-8 animate-spin text-primary" />
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 className="size-8 animate-spin text-primary" />
+
+          <p className="text-sm text-muted-foreground">
+            Loading loan product details...
+          </p>
+        </div>
       </div>
     );
   }
 
+  // Error
   if (error && !product) {
     return (
       <div className="mx-auto max-w-3xl py-10">
         <Card>
           <CardContent className="py-10 text-center">
             <XCircle className="mx-auto size-12 text-destructive" />
+
             <h2 className="mt-4 text-lg font-semibold text-foreground">
               Unable to load loan product
             </h2>
+
             <p className="mt-2 text-sm text-muted-foreground">{error}</p>
 
             <div className="mt-6 flex justify-center gap-3">
-              <Button variant="outline" onClick={() => router.back()}>
-                Go Back
+              <Button
+                variant="outline"
+                onClick={() => router.push("/dashboard/loan-products")}
+              >
+                <ArrowLeft size={16} />
+                Back to Products
               </Button>
+
               <Button onClick={fetchProduct}>
-                <RefreshCw size={16} className="mr-2" />
+                <RefreshCw size={16} />
                 Retry
               </Button>
             </div>
@@ -149,6 +217,10 @@ export default function LoanProductDetailsPage() {
   }
 
   if (!product) return null;
+
+  const personal = product.personalConfig || {};
+  const vehicle = product.vehicleConfig || {};
+  const group = product.groupConfig || {};
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 pb-10">
@@ -162,7 +234,9 @@ export default function LoanProductDetailsPage() {
             >
               Loan Products
             </Link>
+
             <span>/</span>
+
             <span className="text-foreground">Details</span>
           </div>
 
@@ -171,25 +245,27 @@ export default function LoanProductDetailsPage() {
           </h1>
 
           <p className="mt-1 text-sm text-muted-foreground">
-            View loan product information and configurations.
+            Complete loan product information and eligibility configurations.
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => router.back()}>
-            <ArrowLeft size={16} className="mr-2" />
+          <Button
+            variant="outline"
+            onClick={() => router.push("/dashboard/loan-products")}
+          >
+            <ArrowLeft size={16} />
             Back
           </Button>
 
-          <Button
-            onClick={() => router.push(`/dashboard/loan-products/${id}/edit`)}
-          >
-            <Pencil size={16} className="mr-2" />
+          <Button onClick={() => router.push("/dashboard/loan-products")}>
+            <Pencil size={16} />
             Edit Product
           </Button>
         </div>
       </div>
 
+      {/* Error Message */}
       {error && (
         <div className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
           {error}
@@ -198,87 +274,73 @@ export default function LoanProductDetailsPage() {
 
       {/* Product Overview */}
       <Card>
-        <CardHeader>
-          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-            <div>
-              <CardTitle className="flex items-center gap-2">
-                <Package size={20} className="text-primary" />
-                Product Overview
-              </CardTitle>
-              <CardDescription className="mt-1">
-                Basic information about this loan product.
-              </CardDescription>
-            </div>
-
-            <span
-              className={`inline-flex w-fit items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold ${
-                product.isActive
-                  ? "bg-emerald-500/10 text-emerald-600"
-                  : "bg-destructive/10 text-destructive"
-              }`}
-            >
-              {product.isActive ? (
-                <CheckCircle2 size={14} />
-              ) : (
-                <XCircle size={14} />
-              )}
-              {product.isActive ? "Active" : "Inactive"}
-            </span>
-          </div>
-        </CardHeader>
+        <SectionHeader
+          icon={Package}
+          title="Product Overview"
+          description="Basic information about this loan product."
+        />
 
         <CardContent className="grid grid-cols-1 gap-4 pt-0 sm:grid-cols-2 lg:grid-cols-3">
           <Detail label="Product Name" value={product.productName} />
+
           <Detail label="Product Code" value={product.productCode} />
+
           <Detail label="Loan Type" value={formatLabel(product.loanType)} />
+
           <Detail
             label="Description"
             value={product.description || "No description available"}
           />
+
+          <Detail label="Created At" value={formatDate(product.createdAt)} />
+
+          <Detail label="Last Updated" value={formatDate(product.updatedAt)} />
+
           <Detail
-            label="Created At"
+            label="Created By"
             value={
-              product.createdAt
-                ? new Date(product.createdAt).toLocaleDateString("en-IN")
-                : "N/A"
+              product.createdBy?.name || product.createdBy?.employeeId || "N/A"
             }
           />
+
           <Detail
-            label="Last Updated"
+            label="Updated By"
             value={
-              product.updatedAt
-                ? new Date(product.updatedAt).toLocaleDateString("en-IN")
-                : "N/A"
+              product.updatedBy?.name || product.updatedBy?.employeeId || "N/A"
             }
+          />
+
+          <Detail
+            label="Product Status"
+            value={product.isActive ? "Active" : "Inactive"}
           />
         </CardContent>
       </Card>
 
       {/* Loan Amount & Interest */}
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <IndianRupee size={20} className="text-primary" />
-            Loan Amount & Interest
-          </CardTitle>
-          <CardDescription>
-            Eligible loan amount and interest calculation.
-          </CardDescription>
-        </CardHeader>
+        <SectionHeader
+          icon={IndianRupee}
+          title="Loan Amount & Interest"
+          description="Loan limits and interest calculation configuration."
+        />
 
         <CardContent className="grid grid-cols-1 gap-4 pt-0 sm:grid-cols-2 lg:grid-cols-3">
           <Detail
             label="Minimum Loan Amount"
             value={formatCurrency(product.minLoanAmount)}
           />
+
           <Detail
             label="Maximum Loan Amount"
             value={formatCurrency(product.maxLoanAmount)}
           />
+
           <Detail
             label="Interest Rate"
-            value={`${product.interestRate ?? 0}%`}
+            value={formatPercentage(product.interestRate)}
           />
+
           <Detail
             label="Interest Type"
             value={formatLabel(product.interestType)}
@@ -288,24 +350,24 @@ export default function LoanProductDetailsPage() {
 
       {/* Tenure & Repayment */}
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <CalendarDays size={20} className="text-primary" />
-            Tenure & Repayment
-          </CardTitle>
-          <CardDescription>
-            Loan duration and repayment schedule.
-          </CardDescription>
-        </CardHeader>
+        <SectionHeader
+          icon={CalendarDays}
+          title="Tenure & Repayment"
+          description="Loan duration, repayment frequency and grace period."
+        />
 
         <CardContent className="grid grid-cols-1 gap-4 pt-0 sm:grid-cols-2 lg:grid-cols-3">
           <Detail label="Minimum Tenure" value={product.minTenure} />
+
           <Detail label="Maximum Tenure" value={product.maxTenure} />
+
           <Detail label="Tenure Unit" value={formatLabel(product.tenureUnit)} />
+
           <Detail
             label="Repayment Frequency"
             value={formatLabel(product.repaymentFrequency)}
           />
+
           <Detail
             label="Grace Period"
             value={`${product.gracePeriodDays ?? 0} Days`}
@@ -315,141 +377,291 @@ export default function LoanProductDetailsPage() {
 
       {/* Fees & Penalties */}
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Settings2 size={20} className="text-primary" />
-            Fees & Penalties
-          </CardTitle>
-          <CardDescription>
-            Processing charges and late payment penalties.
-          </CardDescription>
-        </CardHeader>
+        <SectionHeader
+          icon={Wallet}
+          title="Fees & Penalties"
+          description="Processing charges and late payment penalty configuration."
+        />
 
-        <CardContent className="grid grid-cols-1 gap-4 pt-0 sm:grid-cols-2">
+        <CardContent className="grid grid-cols-1 gap-4 pt-0 sm:grid-cols-2 lg:grid-cols-3">
           <Detail
             label="Processing Fee Type"
             value={formatLabel(product.processingFee?.type)}
           />
+
           <Detail
             label="Processing Fee Value"
             value={
               product.processingFee?.type === "FIXED"
                 ? formatCurrency(product.processingFee?.value)
-                : `${product.processingFee?.value ?? 0}%`
+                : formatPercentage(product.processingFee?.value)
             }
           />
+
           <Detail
-            label="Late Penalty Type"
+            label="Late Payment Penalty Type"
             value={formatLabel(product.latePaymentPenalty?.type)}
           />
+
           <Detail
-            label="Late Penalty Value"
+            label="Late Payment Penalty Value"
             value={
               product.latePaymentPenalty?.type === "FIXED"
                 ? formatCurrency(product.latePaymentPenalty?.value)
-                : `${product.latePaymentPenalty?.value ?? 0}%`
+                : formatPercentage(product.latePaymentPenalty?.value)
             }
           />
         </CardContent>
       </Card>
 
-      {/* Vehicle Configuration */}
+      {/* Personal Loan Configuration */}
+      {product.loanType === "PERSONAL" && (
+        <Card>
+          <SectionHeader
+            icon={UserRound}
+            title="Personal Loan Eligibility Configuration"
+            description="Age, income, employment and bank statement requirements."
+          />
+
+          <CardContent className="space-y-5 pt-0">
+            {/* Age */}
+            <div>
+              <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground">
+                <UserRound size={17} className="text-primary" />
+                Age Eligibility
+              </h3>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <Detail
+                  label="Minimum Age"
+                  value={
+                    personal.minAge !== undefined
+                      ? `${personal.minAge} Years`
+                      : "N/A"
+                  }
+                />
+
+                <Detail
+                  label="Maximum Age"
+                  value={
+                    personal.maxAge !== undefined
+                      ? `${personal.maxAge} Years`
+                      : "N/A"
+                  }
+                />
+              </div>
+            </div>
+
+            {/* Income */}
+            <div>
+              <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground">
+                <IndianRupee size={17} className="text-primary" />
+                Income & Repayment Eligibility
+              </h3>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <Detail
+                  label="Minimum Monthly Income"
+                  value={
+                    personal.minMonthlyIncome !== undefined
+                      ? formatCurrency(personal.minMonthlyIncome)
+                      : "N/A"
+                  }
+                />
+
+                <Detail
+                  label="Maximum Existing EMI Ratio"
+                  value={formatPercentage(personal.maxExistingEmiRatio)}
+                />
+              </div>
+            </div>
+
+            {/* Employment */}
+            <div>
+              <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground">
+                <BriefcaseBusiness size={17} className="text-primary" />
+                Employment Eligibility
+              </h3>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <Detail
+                  label="Minimum Employment Duration"
+                  value={
+                    personal.minEmploymentMonths !== undefined
+                      ? `${personal.minEmploymentMonths} Months`
+                      : "N/A"
+                  }
+                />
+              </div>
+            </div>
+
+            {/* Bank Statement */}
+            <div>
+              <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground">
+                <Building2 size={17} className="text-primary" />
+                Bank Statement Requirements
+              </h3>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <Detail
+                  label="Bank Statement Required"
+                  value={formatBoolean(personal.bankStatementRequired)}
+                />
+
+                <Detail
+                  label="Bank Statement Duration"
+                  value={
+                    personal.bankStatementMonths !== undefined
+                      ? `${personal.bankStatementMonths} Months`
+                      : "N/A"
+                  }
+                />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Vehicle Loan Configuration */}
       {product.loanType === "VEHICLE" && (
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <CarFront size={20} className="text-primary" />
-              Vehicle Loan Configuration
-            </CardTitle>
-            <CardDescription>
-              Supported vehicle categories and down payment.
-            </CardDescription>
-          </CardHeader>
+          <SectionHeader
+            icon={CarFront}
+            title="Vehicle Loan Configuration"
+            description="Vehicle categories, condition, down payment and LTV limits."
+          />
 
-          <CardContent className="grid grid-cols-1 gap-4 pt-0 sm:grid-cols-2">
+          <CardContent className="grid grid-cols-1 gap-4 pt-0 sm:grid-cols-2 lg:grid-cols-3">
             <Detail
               label="Vehicle Categories"
               value={
-                product.vehicleConfig?.vehicleCategories
-                  ?.map(formatLabel)
-                  .join(", ") || "N/A"
+                Array.isArray(vehicle.vehicleCategories)
+                  ? vehicle.vehicleCategories.map(formatLabel).join(", ") ||
+                    "N/A"
+                  : "N/A"
               }
             />
+
+            <Detail
+              label="Vehicle Condition"
+              value={formatLabel(vehicle.vehicleCondition)}
+            />
+
             <Detail
               label="Minimum Down Payment"
-              value={`${product.vehicleConfig?.minDownPaymentPercentage ?? 0}%`}
+              value={formatPercentage(vehicle.minDownPaymentPercentage)}
+            />
+
+            <Detail
+              label="Maximum Loan-to-Value (LTV)"
+              value={formatPercentage(vehicle.maxLtvPercentage)}
+            />
+
+            <Detail
+              label="Maximum Used Vehicle Age"
+              value={
+                vehicle.maxUsedVehicleAgeYears !== undefined
+                  ? `${vehicle.maxUsedVehicleAgeYears} Years`
+                  : "N/A"
+              }
             />
           </CardContent>
         </Card>
       )}
 
-      {/* Group Configuration */}
+      {/* Group Loan Configuration */}
       {product.loanType === "GROUP" && (
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Users size={20} className="text-primary" />
-              Group Loan – Joint Liability Group
-            </CardTitle>
-            <CardDescription>
-              Group membership and joint liability configuration.
-            </CardDescription>
-          </CardHeader>
+          <SectionHeader
+            icon={Users}
+            title="Group Loan Configuration (JLG)"
+            description="Group membership, loan limits and joint liability requirements."
+          />
 
-          <CardContent className="grid grid-cols-1 gap-4 pt-0 sm:grid-cols-2 lg:grid-cols-3">
-            <Detail
-              label="Minimum Group Members"
-              value={product.groupConfig?.minGroupMembers}
-            />
-            <Detail
-              label="Maximum Group Members"
-              value={product.groupConfig?.maxGroupMembers}
-            />
-            <Detail
-              label="Maximum Loan Per Member"
-              value={formatCurrency(product.groupConfig?.maxLoanPerMember)}
-            />
-            <Detail
-              label="Maximum Group Loan Amount"
-              value={formatCurrency(product.groupConfig?.maxGroupLoanAmount)}
-            />
-            <Detail
-              label="Liability Type"
-              value={formatLabel(product.groupConfig?.liabilityType)}
-            />
-            <Detail
-              label="Member Guarantee"
-              value={
-                product.groupConfig?.memberGuaranteeRequired
-                  ? "Required"
-                  : "Not Required"
-              }
-            />
+          <CardContent className="space-y-5 pt-0">
+            <div>
+              <h3 className="mb-3 text-sm font-semibold text-foreground">
+                Group Members
+              </h3>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <Detail
+                  label="Minimum Group Members"
+                  value={group.minGroupMembers}
+                />
+
+                <Detail
+                  label="Maximum Group Members"
+                  value={group.maxGroupMembers}
+                />
+              </div>
+            </div>
+
+            <div>
+              <h3 className="mb-3 text-sm font-semibold text-foreground">
+                Loan Limits
+              </h3>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <Detail
+                  label="Maximum Loan Per Member"
+                  value={formatCurrency(group.maxLoanPerMember)}
+                />
+
+                <Detail
+                  label="Maximum Group Loan Amount"
+                  value={formatCurrency(group.maxGroupLoanAmount)}
+                />
+              </div>
+            </div>
+
+            <div>
+              <h3 className="mb-3 text-sm font-semibold text-foreground">
+                Liability & Guarantee
+              </h3>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <Detail
+                  label="Liability Type"
+                  value={formatLabel(group.liabilityType)}
+                />
+
+                <Detail
+                  label="Member Guarantee"
+                  value={formatBoolean(group.memberGuaranteeRequired)}
+                />
+              </div>
+            </div>
           </CardContent>
         </Card>
       )}
 
       {/* Status Management */}
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileText size={20} className="text-primary" />
-            Product Status
-          </CardTitle>
-          <CardDescription>
-            Manage whether this loan product is available for use.
-          </CardDescription>
-        </CardHeader>
+        <SectionHeader
+          icon={ShieldCheck}
+          title="Product Status Management"
+          description="Manage whether this loan product is available for new applications."
+        />
 
         <CardContent className="flex flex-col justify-between gap-4 pt-0 sm:flex-row sm:items-center">
           <div>
-            <p className="font-semibold text-foreground">
-              {product.isActive ? "Product is Active" : "Product is Inactive"}
-            </p>
+            <div className="flex items-center gap-2">
+              {product.isActive ? (
+                <CheckCircle2 size={19} className="text-primary" />
+              ) : (
+                <XCircle size={19} className="text-destructive" />
+              )}
+
+              <p className="font-semibold text-foreground">
+                {product.isActive ? "Product is Active" : "Product is Inactive"}
+              </p>
+            </div>
+
             <p className="mt-1 text-sm text-muted-foreground">
               {product.isActive
-                ? "This product is currently available."
-                : "This product is currently disabled."}
+                ? "This product is currently available for new loan applications."
+                : "This product is currently disabled for new loan applications."}
             </p>
           </div>
 
@@ -459,10 +671,27 @@ export default function LoanProductDetailsPage() {
             loading={updatingStatus}
             disabled={updatingStatus}
           >
+            <ShieldCheck size={16} />
             {product.isActive ? "Deactivate Product" : "Activate Product"}
           </Button>
         </CardContent>
       </Card>
+
+      {/* Bottom Actions */}
+      <div className="flex flex-wrap justify-between gap-3 border-t border-border pt-5">
+        <Button
+          variant="outline"
+          onClick={() => router.push("/dashboard/loan-products")}
+        >
+          <ArrowLeft size={16} />
+          Back to Loan Products
+        </Button>
+
+        <Button onClick={() => router.push("/dashboard/loan-products")}>
+          <Pencil size={16} />
+          Edit Product
+        </Button>
+      </div>
     </div>
   );
 }
