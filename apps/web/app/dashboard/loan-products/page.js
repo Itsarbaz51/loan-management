@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+
 import {
   Plus,
   RefreshCw,
@@ -10,19 +16,28 @@ import {
   IndianRupee,
   CarFront,
   Users,
-  X,
 } from "lucide-react";
 
+// API
 import { api } from "@/lib/api";
 
+// UI Components
 import Button from "@/components/ui/Button";
 import Card, { CardContent } from "@/components/ui/Card";
 import Alert from "@/components/ui/Alert";
 import Modal from "@/components/ui/Modal";
 import Spinner from "@/components/ui/Spinner";
+import PageTitle from "@/components/ui/PageTitle";
 
+// Form Component
 import LoanProductForm from "@/components/form/LoanProductForm";
+
+// Table Component
 import LoanProductsTable from "@/components/tables/LoanProductsTable";
+
+// ============================================
+// LOAN TYPE LABELS
+// ============================================
 
 const loanTypeLabels = {
   PERSONAL: "Personal Loan",
@@ -31,105 +46,182 @@ const loanTypeLabels = {
 };
 
 export default function LoanProductsPage() {
+  // ==========================================
+  // STATES
+  // ==========================================
+
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
 
-  // Product modal
-  const [productModalOpen, setProductModalOpen] = useState(false);
-  const [editingProduct, setEditingProduct] = useState(null);
-  const [productFormLoading, setProductFormLoading] = useState(false);
+  // Product Modal States
+
+  const [productModalOpen, setProductModalOpen] =
+    useState(false);
+
+  const [editingProduct, setEditingProduct] =
+    useState(null);
+
+  const [productFormLoading, setProductFormLoading] =
+    useState(false);
+
   const [editLoading, setEditLoading] = useState(false);
 
-  // Status modal
-  const [selectedProduct, setSelectedProduct] = useState(null);
-  const [statusLoading, setStatusLoading] = useState(false);
+  // Status Modal States
 
-  // Fetch Products
-  const fetchProducts = useCallback(async (isRefresh = false) => {
-    try {
-      if (isRefresh) {
-        setRefreshing(true);
-      } else {
-        setLoading(true);
+  const [selectedProduct, setSelectedProduct] =
+    useState(null);
+
+  const [statusLoading, setStatusLoading] =
+    useState(false);
+
+  // ==========================================
+  // FETCH LOAN PRODUCTS
+  // ==========================================
+
+  const fetchProducts = useCallback(
+    async (isRefresh = false) => {
+      try {
+        if (isRefresh) {
+          setRefreshing(true);
+        } else {
+          setLoading(true);
+        }
+
+        setError("");
+
+        const result = await api("/loan-products");
+
+        setProducts(
+          Array.isArray(result?.data)
+            ? result.data
+            : []
+        );
+      } catch (err) {
+        setError(
+          err?.message || "Unable to fetch loan products"
+        );
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
       }
-
-      setError("");
-
-      const result = await api("/loan-products");
-
-      setProducts(Array.isArray(result?.data) ? result.data : []);
-    } catch (err) {
-      setError(err.message || "Unable to fetch loan products");
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
+    },
+    []
+  );
 
   useEffect(() => {
     fetchProducts();
   }, [fetchProducts]);
 
-  // Statistics
+  // ==========================================
+  // LOAN PRODUCT STATISTICS
+  // ==========================================
+
   const summary = useMemo(
     () => ({
       total: products.length,
-      active: products.filter((item) => item.isActive).length,
-      inactive: products.filter((item) => !item.isActive).length,
-      personal: products.filter((item) => item.loanType === "PERSONAL").length,
-      vehicle: products.filter((item) => item.loanType === "VEHICLE").length,
-      group: products.filter((item) => item.loanType === "GROUP").length,
+
+      active: products.filter(
+        (item) => item.isActive
+      ).length,
+
+      inactive: products.filter(
+        (item) => !item.isActive
+      ).length,
+
+      personal: products.filter(
+        (item) => item.loanType === "PERSONAL"
+      ).length,
+
+      vehicle: products.filter(
+        (item) => item.loanType === "VEHICLE"
+      ).length,
+
+      group: products.filter(
+        (item) => item.loanType === "GROUP"
+      ).length,
     }),
-    [products],
+    [products]
   );
 
-  // Create Modal
+  // ==========================================
+  // OPEN CREATE MODAL
+  // ==========================================
+
   const openCreateModal = () => {
+    if (editLoading || productFormLoading) return;
+
+    setError("");
     setEditingProduct(null);
     setProductModalOpen(true);
   };
 
-  // Edit Modal
+  // ==========================================
+  // OPEN EDIT MODAL
+  // ==========================================
+
   const openEditModal = async (product) => {
+    if (editLoading || productFormLoading) return;
+
     try {
       setError("");
       setEditLoading(true);
-      setEditingProduct(null);
+      setEditingProduct(product);
       setProductModalOpen(true);
 
-      const result = await api(`/loan-products/${product._id}`);
+      const result = await api(
+        `/loan-products/${product._id}`
+      );
 
       setEditingProduct(result?.data || product);
     } catch (err) {
       setProductModalOpen(false);
-      setError(err.message || "Unable to fetch product details");
+      setEditingProduct(null);
+
+      setError(
+        err?.message || "Unable to fetch product details"
+      );
     } finally {
       setEditLoading(false);
     }
   };
 
-  // Close Modal
+  // ==========================================
+  // CLOSE PRODUCT MODAL
+  // ==========================================
+
   const closeProductModal = () => {
-    if (productFormLoading) return;
+    if (productFormLoading || editLoading) return;
 
     setProductModalOpen(false);
     setEditingProduct(null);
   };
 
-  // Create / Update
+  // ==========================================
+  // CREATE / UPDATE LOAN PRODUCT
+  // ==========================================
+
   const handleProductSubmit = async (payload) => {
+    if (productFormLoading) return;
+
     try {
       setProductFormLoading(true);
       setError("");
 
       if (editingProduct?._id) {
-        await api(`/loan-products/${editingProduct._id}`, {
-          method: "PATCH",
-          body: JSON.stringify(payload),
-        });
+        // Update Product
+
+        await api(
+          `/loan-products/${editingProduct._id}`,
+          {
+            method: "PATCH",
+            body: JSON.stringify(payload),
+          }
+        );
       } else {
+        // Create Product
+
         await api("/loan-products", {
           method: "POST",
           body: JSON.stringify(payload),
@@ -141,48 +233,66 @@ export default function LoanProductsPage() {
 
       await fetchProducts(true);
     } catch (err) {
-      setError(err.message || "Unable to save loan product");
+      setError(
+        err?.message || "Unable to save loan product"
+      );
+
       throw err;
     } finally {
       setProductFormLoading(false);
     }
   };
 
-  // Activate / Deactivate
+  // ==========================================
+  // ACTIVATE / DEACTIVATE PRODUCT
+  // ==========================================
+
   const handleStatusChange = async () => {
-    if (!selectedProduct) return;
+    if (!selectedProduct || statusLoading) return;
 
     try {
       setStatusLoading(true);
+      setError("");
 
       const nextStatus = !selectedProduct.isActive;
 
-      const result = await api(`/loan-products/${selectedProduct._id}/status`, {
-        method: "PATCH",
-        body: JSON.stringify({
-          isActive: nextStatus,
-        }),
-      });
+      const result = await api(
+        `/loan-products/${selectedProduct._id}/status`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({
+            isActive: nextStatus,
+          }),
+        }
+      );
 
       setProducts((previous) =>
         previous.map((product) =>
           product._id === selectedProduct._id
-            ? result?.data || {
+            ? {
                 ...product,
                 isActive: nextStatus,
+                ...result?.data,
               }
-            : product,
-        ),
+            : product
+        )
       );
 
       setSelectedProduct(null);
     } catch (err) {
-      setError(err.message || "Unable to update product status");
+      setError(
+        err?.message || "Unable to update product status"
+      );
+
       setSelectedProduct(null);
     } finally {
       setStatusLoading(false);
     }
   };
+
+  // ==========================================
+  // SUMMARY CARDS DATA
+  // ==========================================
 
   const stats = [
     {
@@ -208,44 +318,106 @@ export default function LoanProductsPage() {
     },
   ];
 
+  // ==========================================
+  // LOAN TYPE CARDS DATA
+  // ==========================================
+
+  const loanTypeStats = [
+    {
+      title: "Personal Loans",
+      value: summary.personal,
+      icon: IndianRupee,
+      style: "bg-primary/10 text-primary",
+    },
+    {
+      title: "Vehicle Loans",
+      value: summary.vehicle,
+      icon: CarFront,
+      style: "bg-accent text-accent-foreground",
+    },
+    {
+      title: "Group Loans (JLG)",
+      value: summary.group,
+      icon: Users,
+      style: "bg-secondary text-secondary-foreground",
+    },
+  ];
+
+  // ==========================================
+  // PAGE UI
+  // ==========================================
+
   return (
     <div className="space-y-6 pb-8">
-      {/* Header */}
+
+      {/* ====================================== */}
+      {/* PAGE HEADER */}
+      {/* ====================================== */}
+
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+
         <div>
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+
+          {/* BREADCRUMB */}
+
+          {/* <div className="mb-2 flex items-center gap-2 text-sm text-muted-foreground">
             <span>Dashboard</span>
+
             <span>/</span>
-            <span className="text-foreground">Loan Products</span>
-          </div>
 
-          <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            Loan Products
-          </h1>
+            <span className="text-foreground">
+              Loan Products
+            </span>
+          </div> */}
 
-          <p className="mt-1 text-sm text-muted-foreground">
-            Manage personal, vehicle and group loan products.
-          </p>
+          {/* REUSABLE PAGE TITLE */}
+
+          <PageTitle
+            title="Loan Products"
+            description="Manage personal, vehicle and group loan products."
+            titleClassName="sm:text-3xl"
+          />
+
         </div>
 
+        {/* HEADER ACTIONS */}
+
         <div className="flex flex-wrap gap-2">
+
           <Button
+            type="button"
             variant="outline"
             onClick={() => fetchProducts(true)}
-            disabled={refreshing}
+            disabled={loading || refreshing}
           >
-            <RefreshCw size={16} className={refreshing ? "animate-spin" : ""} />
+            <RefreshCw
+              size={16}
+              className={
+                refreshing ? "animate-spin" : ""
+              }
+            />
+
             Refresh
           </Button>
 
-          <Button onClick={openCreateModal}>
+          <Button
+            type="button"
+            onClick={openCreateModal}
+            disabled={editLoading || productFormLoading}
+          >
             <Plus size={17} />
+
             Add Loan Product
           </Button>
+
         </div>
+
       </div>
 
-      {/* Error */}
+      {/* ====================================== */}
+      {/* ERROR ALERT */}
+      {/* ====================================== */}
+
       {error && (
         <Alert
           title="Something went wrong"
@@ -256,15 +428,22 @@ export default function LoanProductsPage() {
         </Alert>
       )}
 
-      {/* Summary Cards */}
+      {/* ====================================== */}
+      {/* SUMMARY CARDS */}
+      {/* ====================================== */}
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+
         {stats.map((item) => {
           const Icon = item.icon;
 
           return (
             <Card key={item.title}>
+
               <CardContent className="flex items-center justify-between gap-3 p-5">
+
                 <div>
+
                   <p className="text-sm font-medium text-muted-foreground">
                     {item.title}
                   </p>
@@ -276,6 +455,7 @@ export default function LoanProductsPage() {
                   <p className="mt-1 text-xs text-muted-foreground">
                     {item.description}
                   </p>
+
                 </div>
 
                 <div
@@ -283,46 +463,37 @@ export default function LoanProductsPage() {
                 >
                   <Icon size={23} />
                 </div>
+
               </CardContent>
+
             </Card>
           );
         })}
+
       </div>
 
-      {/* Loan Type Overview */}
+      {/* ====================================== */}
+      {/* LOAN TYPE OVERVIEW */}
+      {/* ====================================== */}
+
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        {[
-          {
-            title: "Personal Loans",
-            value: summary.personal,
-            icon: IndianRupee,
-            style: "bg-primary/10 text-primary",
-          },
-          {
-            title: "Vehicle Loans",
-            value: summary.vehicle,
-            icon: CarFront,
-            style: "bg-accent text-accent-foreground",
-          },
-          {
-            title: "Group Loans (JLG)",
-            value: summary.group,
-            icon: Users,
-            style: "bg-secondary text-secondary-foreground",
-          },
-        ].map((item) => {
+
+        {loanTypeStats.map((item) => {
           const Icon = item.icon;
 
           return (
             <Card key={item.title}>
+
               <CardContent className="flex items-center gap-4 p-4">
+
                 <div
-                  className={`flex size-11 items-center justify-center rounded-xl ${item.style}`}
+                  className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${item.style}`}
                 >
                   <Icon size={22} />
                 </div>
 
                 <div>
+
                   <p className="text-sm font-medium text-foreground">
                     {item.title}
                   </p>
@@ -330,14 +501,21 @@ export default function LoanProductsPage() {
                   <p className="text-xl font-bold text-foreground">
                     {loading ? "—" : item.value}
                   </p>
+
                 </div>
+
               </CardContent>
+
             </Card>
           );
         })}
+
       </div>
 
-      {/* Reusable Table */}
+      {/* ====================================== */}
+      {/* REUSABLE LOAN PRODUCTS TABLE */}
+      {/* ====================================== */}
+
       <LoanProductsTable
         rows={products}
         loading={loading}
@@ -347,40 +525,70 @@ export default function LoanProductsPage() {
         onStatusChange={setSelectedProduct}
       />
 
-      {/* Create / Edit Modal */}
+      {/* ====================================== */}
+      {/* CREATE / EDIT LOAN PRODUCT MODAL */}
+      {/* ====================================== */}
+
       <Modal
         open={productModalOpen}
         onClose={closeProductModal}
-        title={editingProduct ? "Edit Loan Product" : "Create Loan Product"}
+        title={
+          editingProduct
+            ? "Edit Loan Product"
+            : "Create Loan Product"
+        }
       >
+
         <div className="max-h-[75vh] overflow-y-auto px-1">
+
           {editLoading ? (
+
             <div className="flex min-h-64 flex-col items-center justify-center gap-3">
+
               <Spinner size="lg" />
+
               <p className="text-sm text-muted-foreground">
                 Loading loan product details...
               </p>
+
             </div>
+
           ) : (
+
             <LoanProductForm
-              key={editingProduct?._id || "new-loan-product"}
-              initialData={editingProduct || undefined}
+              key={
+                editingProduct?._id ||
+                "new-loan-product"
+              }
+              initialData={
+                editingProduct || undefined
+              }
               onSubmit={handleProductSubmit}
               submitting={productFormLoading}
               submitLabel={
-                editingProduct ? "Update Loan Product" : "Create Loan Product"
+                editingProduct
+                  ? "Update Loan Product"
+                  : "Create Loan Product"
               }
               onCancel={closeProductModal}
             />
+
           )}
+
         </div>
+
       </Modal>
 
-      {/* Activate / Deactivate Modal */}
+      {/* ====================================== */}
+      {/* ACTIVATE / DEACTIVATE MODAL */}
+      {/* ====================================== */}
+
       <Modal
-        open={!!selectedProduct}
+        open={Boolean(selectedProduct)}
         onClose={() => {
-          if (!statusLoading) setSelectedProduct(null);
+          if (!statusLoading) {
+            setSelectedProduct(null);
+          }
         }}
         title={
           selectedProduct?.isActive
@@ -389,48 +597,80 @@ export default function LoanProductsPage() {
         }
         footer={
           <>
+
             <Button
+              type="button"
               variant="outline"
-              onClick={() => setSelectedProduct(null)}
+              onClick={() =>
+                setSelectedProduct(null)
+              }
               disabled={statusLoading}
             >
               Cancel
             </Button>
 
             <Button
-              variant={selectedProduct?.isActive ? "destructive" : "primary"}
+              type="button"
+              variant={
+                selectedProduct?.isActive
+                  ? "destructive"
+                  : "primary"
+              }
               loading={statusLoading}
+              disabled={statusLoading}
               onClick={handleStatusChange}
             >
-              {selectedProduct?.isActive ? "Deactivate" : "Activate"}
+              {selectedProduct?.isActive
+                ? "Deactivate"
+                : "Activate"}
             </Button>
+
           </>
         }
       >
+
         <div className="space-y-3">
+
           <div className="flex size-12 items-center justify-center rounded-xl bg-muted text-foreground">
             <Power size={23} />
           </div>
 
           <p className="text-sm text-muted-foreground">
+
             Are you sure you want to{" "}
+
             <strong className="text-foreground">
-              {selectedProduct?.isActive ? "deactivate" : "activate"}
+              {selectedProduct?.isActive
+                ? "deactivate"
+                : "activate"}
             </strong>{" "}
+
             this loan product?
+
           </p>
 
           {selectedProduct && (
+
             <div className="rounded-lg border border-border bg-muted/40 p-3">
+
               <p className="font-semibold text-foreground">
                 {selectedProduct.productName}
               </p>
 
               <p className="mt-1 text-xs text-muted-foreground">
+
                 {selectedProduct.productCode} ·{" "}
-                {loanTypeLabels[selectedProduct.loanType]}
+
+                {
+                  loanTypeLabels[
+                    selectedProduct.loanType
+                  ] || selectedProduct.loanType
+                }
+
               </p>
+
             </div>
+
           )}
 
           <p className="text-xs text-muted-foreground">
@@ -438,8 +678,11 @@ export default function LoanProductsPage() {
               ? "Deactivated products will not be available for new applications."
               : "This product will become available for new applications."}
           </p>
+
         </div>
+
       </Modal>
+
     </div>
   );
 }
