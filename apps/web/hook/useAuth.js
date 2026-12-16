@@ -1,10 +1,6 @@
 "use client";
 
-import {
-  useEffect,
-  useCallback,
-  useSyncExternalStore,
-} from "react";
+import { useEffect, useCallback, useSyncExternalStore } from "react";
 
 import { useRouter } from "next/navigation";
 
@@ -80,10 +76,7 @@ const getErrorMessage = (error) => {
 };
 
 const isAuthBusy = () => {
-  return (
-    authState.isLoggingIn ||
-    authState.isLoggingOut
-  );
+  return authState.isLoggingIn || authState.isLoggingOut;
 };
 
 // ============================================
@@ -143,9 +136,7 @@ const getProfile = async () => {
       const message = getErrorMessage(error);
 
       if (currentVersion === authVersion) {
-        const unauthorized = [401, 403].includes(
-          error.status
-        );
+        const unauthorized = [401, 403].includes(error.status);
 
         setAuthState({
           user: null,
@@ -202,11 +193,20 @@ const login = async (credentials) => {
   });
 
   try {
+    const identifier = (
+      credentials.identifier ||
+      credentials.email ||
+      ""
+    ).trim();
+
+    if (!identifier || !credentials.password) {
+      throw new Error("Email/Phone and password are required");
+    }
+
     const response = await api("/auth/login", {
       method: "POST",
-
       body: JSON.stringify({
-        email: credentials.email.trim(),
+        identifier,
         password: credentials.password,
       }),
     });
@@ -217,7 +217,7 @@ const login = async (credentials) => {
       throw new Error("Invalid login response");
     }
 
-    // Verify that browser accepted the auth cookie
+    // Verify cookie-based login session
     const profileResponse = await api("/auth/me", {
       method: "GET",
     });
@@ -237,11 +237,7 @@ const login = async (credentials) => {
 
     return {
       success: true,
-      message:
-        data.message ||
-        response.message ||
-        "Login successful",
-
+      message: data.message || response.message || "Login successful",
       user: profileData.user,
     };
   } catch (error) {
@@ -304,10 +300,7 @@ const logoutUser = async () => {
 
     return {
       success: true,
-      message:
-        data?.message ||
-        response?.message ||
-        "Logout successful",
+      message: data?.message || response?.message || "Logout successful",
     };
   } catch (error) {
     const message = getErrorMessage(error);
@@ -344,11 +337,7 @@ const clearError = () => {
 export const useAuth = () => {
   const router = useRouter();
 
-  const state = useSyncExternalStore(
-    subscribe,
-    getSnapshot,
-    getServerSnapshot
-  );
+  const state = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   // ==========================================
   // INITIALIZE AUTHENTICATION
@@ -382,9 +371,7 @@ export const useAuth = () => {
 
   const role = user?.role ?? null;
 
-  const permissions = Array.isArray(user?.permissions)
-    ? user.permissions
-    : [];
+  const permissions = Array.isArray(user?.permissions) ? user.permissions : [];
 
   // ==========================================
   // ROLE VALIDATION
@@ -408,13 +395,13 @@ export const useAuth = () => {
 
   const hasAnyPermission = (requiredPermissions = []) => {
     return requiredPermissions.some((permission) =>
-      permissions.includes(permission)
+      permissions.includes(permission),
     );
   };
 
   const hasAllPermissions = (requiredPermissions = []) => {
     return requiredPermissions.every((permission) =>
-      permissions.includes(permission)
+      permissions.includes(permission),
     );
   };
 

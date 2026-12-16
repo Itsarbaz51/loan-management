@@ -18,27 +18,75 @@ import {
   Headset,
 } from "lucide-react";
 
+import { useAuth } from "@/hook/useAuth";
+
+// Main Menu
+
 const mainMenu = [
-  { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { name: "Employees", href: "/dashboard/employees", icon: Users },
-  { name: "Loan Products", href: "/dashboard/loan-products", icon: Wallet },
-  { name: "Customer", href: "/dashboard/customers", icon: Wallet },
-  { name: "Applications", href: "/dashboard/loan-applications", icon: FileText },
+  {
+    name: "Dashboard",
+    href: "/dashboard",
+    icon: LayoutDashboard,
+    permission: "dashboard:read",
+  },
+  {
+    name: "Employees",
+    href: "/dashboard/employees",
+    icon: Users,
+    permission: "users:read",
+  },
+  {
+    name: "Loan Products",
+    href: "/dashboard/loan-products",
+    icon: Wallet,
+    permission: "loanProducts:read",
+  },
+  {
+    name: "Customer",
+    href: "/dashboard/customers",
+    icon: Wallet,
+    permission: "customers:read",
+  },
+  {
+    name: "Applications",
+    href: "/dashboard/loan-applications",
+    icon: FileText,
+    permission: "loanApplications:read",
+  },
 ];
 
 const administrationMenu = [
-  { name: "Departments", href: "/dashboard/departments", icon: Building2 },
-  { name: "Roles & Permissions", href: "/dashboard/roles", icon: ShieldCheck },
-  { name: "Company Settings", href: "/dashboard/settings", icon: Settings },
+  {
+    name: "Roles & Permissions",
+    href: "/dashboard/roles",
+    icon: ShieldCheck,
+    permission: "roles:manage",
+  },
+  {
+    name: "Company Settings",
+    href: "/dashboard/settings",
+    icon: Settings,
+    permission: "settings:manage",
+  },
 ];
 
 export default function Sidebar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  const { permissions, isLoading, isAuthenticated } = useAuth();
+
   const isActive = (href) =>
     pathname === href ||
     (href !== "/dashboard" && pathname.startsWith(`${href}/`));
+
+  // Filter menu according to employee permissions
+  const filterMenu = (items) => {
+    return items.filter((item) => permissions.includes(item.permission));
+  };
+
+  const visibleMainMenu = filterMenu(mainMenu);
+  const visibleAdministrationMenu = filterMenu(administrationMenu);
 
   const renderMenu = (items) =>
     items.map((item) => {
@@ -69,6 +117,11 @@ export default function Sidebar() {
         </Link>
       );
     });
+
+  // Avoid showing menu before auth initialization
+  if (isLoading || !isAuthenticated) {
+    return null;
+  }
 
   return (
     <>
@@ -131,21 +184,29 @@ export default function Sidebar() {
 
         {/* Navigation */}
         <nav className="flex-1 space-y-8 overflow-y-auto px-4 py-7">
-          <div>
-            <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
-              Main Menu
-            </p>
+          {/* Main Menu */}
+          {visibleMainMenu.length > 0 && (
+            <div>
+              <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
+                Main Menu
+              </p>
 
-            <div className="space-y-1.5">{renderMenu(mainMenu)}</div>
-          </div>
+              <div className="space-y-1.5">{renderMenu(visibleMainMenu)}</div>
+            </div>
+          )}
 
-          <div>
-            <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
-              Administration
-            </p>
+          {/* Administration Menu */}
+          {visibleAdministrationMenu.length > 0 && (
+            <div>
+              <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
+                Administration
+              </p>
 
-            <div className="space-y-1.5">{renderMenu(administrationMenu)}</div>
-          </div>
+              <div className="space-y-1.5">
+                {renderMenu(visibleAdministrationMenu)}
+              </div>
+            </div>
+          )}
         </nav>
 
         {/* Help Section */}

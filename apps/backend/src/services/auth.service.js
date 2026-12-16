@@ -1,8 +1,8 @@
-import jwt from "jsonwebtoken";
-import bcrypt from "bcryptjs";
+import jwt from 'jsonwebtoken';
+import bcrypt from 'bcryptjs';
 
-import User from "../Model/employee.model.js";
-import { getRolePermissions } from "../config/roles.js";
+import User from '../Model/employee.model.js';
+import { getRolePermissions } from '../config/roles.js';
 
 // ============================================
 // AUTH ERROR
@@ -36,13 +36,13 @@ const generateAccessToken = (user) => {
     {
       sub: user._id.toString(),
       role: user.role,
-      type: "access",
+      type: 'access',
     },
     process.env.JWT_ACCESS_SECRET,
     {
-      expiresIn: "24h",
-      algorithm: "HS256",
-    }
+      expiresIn: '24h',
+      algorithm: 'HS256',
+    },
   );
 };
 
@@ -50,28 +50,35 @@ const generateAccessToken = (user) => {
 // LOGIN
 // ============================================
 
-export const login = async ({ email, password }) => {
-  const user = await User.findOne({
-    email: email.trim().toLowerCase(),
-  }).select("+password");
+export const login = async ({ identifier, email, password }) => {
+  // Backward compatibility: old email field bhi support hoga.
+  const loginIdentifier = (identifier || email || '').trim();
 
-  if (!user || !user.isActive) {
-    throw authError("Invalid email or password");
+  if (!loginIdentifier || !password) {
+    throw authError('Email/Phone and password are required');
   }
 
-  const matched = await bcrypt.compare(
-    password,
-    user.password
-  );
+  const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(loginIdentifier);
+
+  const user = await User.findOne({
+    [isEmail ? 'email' : 'phone']: isEmail
+      ? loginIdentifier.toLowerCase()
+      : loginIdentifier,
+  }).select('+password');
+
+  if (!user || !user.isActive) {
+    throw authError('Invalid email/phone or password');
+  }
+
+  const matched = await bcrypt.compare(password, user.password);
 
   if (!matched) {
-    throw authError("Invalid email or password");
+    throw authError('Invalid email/phone or password');
   }
 
   const accessToken = generateAccessToken(user);
 
   user.lastLoginAt = new Date();
-
   await user.save();
 
   return {

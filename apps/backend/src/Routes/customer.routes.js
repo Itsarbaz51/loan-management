@@ -10,10 +10,12 @@ import {
 } from '../controllers/customer.controller.js';
 
 import { protect } from '../middlewares/auth.middleware.js';
+import { authorize } from '../middlewares/permission.middleware.js';
 import validate from '../middlewares/validate.middleware.js';
 import { customerUpload } from '../middlewares/customerUpload.middleware.js';
 
-import { getRolePermissions, ROLES } from '../config/roles.js';
+import { ROLES } from '../config/roles.js';
+
 import {
   createCustomerSchema,
   editCustomerSchema,
@@ -26,18 +28,7 @@ import { ApiError } from '../lib/ApiError.js';
 
 const router = express.Router();
 
-const authorize = (permission) => (req, res, next) => {
-  const permissions = getRolePermissions(req.user.role);
-
-  if (req.user.role === ROLES.ADMIN || permissions.includes(permission)) {
-    return next();
-  }
-
-  return next(
-    ApiError.forbidden('You do not have permission to perform this action'),
-  );
-};
-
+// All routes require authentication
 router.use(protect);
 
 // CREATE CUSTOMER
@@ -74,10 +65,10 @@ router.patch(
   editCustomer,
 );
 
-// ACTIVATE / DEACTIVATE
+// ACTIVATE / DEACTIVATE CUSTOMER
 router.patch(
   '/:id/status',
-  authorize('customers:deactivate'),
+  authorize('customers:update'),
   validate(customerStatusSchema),
   updateCustomerStatus,
 );

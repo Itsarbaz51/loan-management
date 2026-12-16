@@ -4,13 +4,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Landmark, ShieldCheck, Lock } from "lucide-react";
 
-// Authentication Hook
 import useAuth from "@/hook/useAuth";
-
-// UI Components
 import Card from "@/components/ui/Card";
-
-// Form Component
 import LoginForm from "@/components/form/loginForm";
 
 export default function LoginModel() {
@@ -19,7 +14,6 @@ export default function LoginModel() {
   const {
     user,
     login,
-    logout,
     isAuthenticated,
     isLoading,
     isLoggingIn,
@@ -28,33 +22,24 @@ export default function LoginModel() {
     clearError,
   } = useAuth();
 
-  const [roleError, setRoleError] = useState("");
+  const [loginError, setLoginError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const loading =
-    isLoading ||
-    isLoggingIn ||
-    isLoggingOut ||
-    submitting;
-
-  const isAdmin =
-    isAuthenticated && user?.role === "ADMIN";
+  const loading = isLoading || isLoggingIn || isLoggingOut || submitting;
 
   useEffect(() => {
-    if (loading) return;
-
-    if (isAdmin) {
+    if (!isLoading && isAuthenticated) {
       router.replace("/dashboard");
     }
-  }, [loading, isAdmin, router]);
+  }, [isLoading, isAuthenticated, router]);
 
   const resetErrors = () => {
     clearError();
-    setRoleError("");
+    setLoginError("");
   };
 
   const handleLogin = async (credentials) => {
-    if (loading || isAdmin) {
+    if (loading || isAuthenticated) {
       return { success: false };
     }
 
@@ -63,30 +48,18 @@ export default function LoginModel() {
 
     try {
       const result = await login({
-        email: credentials.email.trim(),
+        identifier: credentials.identifier.trim(),
         password: credentials.password,
       });
 
       if (!result?.success) {
-        setRoleError(result?.message || "Login failed");
+        setLoginError(result?.message || "Login failed");
         return { success: false };
       }
 
-      if (result.user?.role !== "ADMIN") {
-        const logoutResult = await logout();
-
-        setRoleError(
-          logoutResult?.success
-            ? "Admin access required"
-            : "Admin access required. Unable to end session."
-        );
-
-        return {
-          success: false,
-          clearPassword: true,
-        };
-      }
-
+      // Admin aur employees dono dashboard access kar sakte hain.
+      // Module-level permissions dashboard/sidebar aur backend APIs
+      // mein separately enforce hongi.
       router.replace("/dashboard");
 
       return {
@@ -94,7 +67,7 @@ export default function LoginModel() {
         clearPassword: true,
       };
     } catch (err) {
-      setRoleError(err?.message || "Something went wrong");
+      setLoginError(err?.message || "Something went wrong");
       return { success: false };
     } finally {
       setSubmitting(false);
@@ -107,16 +80,14 @@ export default function LoginModel() {
       ? "Please wait..."
       : isLoggingIn || submitting
         ? "Signing in..."
-        : isAdmin
+        : isAuthenticated
           ? "Opening dashboard..."
           : "Sign In";
 
   return (
     <Card className="relative w-full max-w-md overflow-hidden rounded-2xl border-border/70 bg-card/95 p-6 shadow-2xl shadow-black/10 backdrop-blur-sm sm:p-9">
-      {/* TOP ACCENT BAR */}
       <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-primary/70 via-primary to-primary/70" />
 
-      {/* BRAND LOGO & BADGE */}
       <div className="mb-6 flex flex-col items-center">
         <div className="relative mb-4 flex size-16 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/25 shadow-inner">
           <Landmark size={30} strokeWidth={2.2} />
@@ -126,7 +97,6 @@ export default function LoginModel() {
         </div>
       </div>
 
-      {/* LOGIN HEADING */}
       <div className="mb-7 text-center">
         <h1 className="text-2xl font-bold tracking-tight text-card-foreground sm:text-[26px]">
           MicroFinance
@@ -136,17 +106,15 @@ export default function LoginModel() {
         </p>
       </div>
 
-      {/* REUSABLE LOGIN FORM (Use Option 2 Borderless LoginForm) */}
       <LoginForm
         onSubmit={handleLogin}
         onClearError={resetErrors}
-        error={roleError || error}
-        loading={loading || isAdmin}
-        disabled={isAdmin}
+        error={loginError || error}
+        loading={loading}
+        disabled={isAuthenticated}
         buttonText={buttonText}
       />
 
-      {/* SECURITY FOOTER */}
       <div className="mt-8 border-t border-border/60 pt-5">
         <div className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
           <Lock size={13} className="text-primary/80" />

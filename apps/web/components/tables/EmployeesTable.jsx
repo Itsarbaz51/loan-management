@@ -212,8 +212,8 @@ export default function EmployeesTable({
                 key: "toggle-status",
                 label:
                   getStatus(employee) === "active"
-                    ? "Deactivate Employee"
-                    : "Activate Employee",
+                    ? "Deactivate"
+                    : "Activate",
 
                 icon: Power,
                 destructive:
