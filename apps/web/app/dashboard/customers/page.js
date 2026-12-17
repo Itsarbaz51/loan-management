@@ -1,17 +1,8 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useState,
-} from "react";
+import { useCallback, useEffect, useState } from "react";
 
-import {
-  Users,
-  UserPlus,
-  UserCheck,
-  UserX,
-} from "lucide-react";
+import { Users, UserPlus, UserCheck, UserX } from "lucide-react";
 
 // API
 import { api } from "@/lib/api";
@@ -30,13 +21,69 @@ import CustomerModel from "@/components/model/CustomerModel";
 
 // Table Component
 import CustomersTable from "@/components/tables/CustomersTable";
+import useAuth from "@/hook/useAuth";
+
+import KycVerificationModel from "@/components/model/KycVerificationModel";
 
 const PAGE_LIMIT = 100;
 
 export default function CustomersPage() {
-  // ==========================================
-  // CUSTOMER STATES
-  // ==========================================
+  const { hasPermission } = useAuth();
+
+  const canVerifyKyc = hasPermission("verification:perform");
+
+  const [kycModalOpen, setKycModalOpen] = useState(false);
+  const [selectedKycCustomer, setSelectedKycCustomer] = useState(null);
+  const [kycLoading, setKycLoading] = useState(false);
+
+  const openKycModal = async (customer) => {
+    if (
+      !canVerifyKyc ||
+      kycLoading ||
+      kycModalOpen ||
+      modalOpen ||
+      editLoading
+    ) {
+      return;
+    }
+
+    const customerId = customer?._id || customer?.id;
+
+    if (!customerId) {
+      setError("Customer ID is missing.");
+      return;
+    }
+
+    try {
+      setKycLoading(true);
+      setError("");
+
+      const response = await api(`/customers/${customerId}`);
+
+      const customerData =
+        response?.data?.customer ??
+        response?.data?.data ??
+        response?.data ??
+        response?.customer ??
+        response;
+
+      if (!customerData?._id && !customerData?.id) {
+        throw new Error("Customer details not found.");
+      }
+
+      setSelectedKycCustomer(customerData);
+      setKycModalOpen(true);
+    } catch (err) {
+      setError(err?.message || "Unable to fetch KYC details.");
+    } finally {
+      setKycLoading(false);
+    }
+  };
+
+  const closeKycModal = () => {
+    setKycModalOpen(false);
+    setSelectedKycCustomer(null);
+  };
 
   const [customers, setCustomers] = useState([]);
 
@@ -49,51 +96,31 @@ export default function CustomersPage() {
   const [error, setError] = useState("");
   const [updatingId, setUpdatingId] = useState(null);
 
-  // ==========================================
-  // CUSTOMER MODEL STATES
-  // ==========================================
-
   const [modalOpen, setModalOpen] = useState(false);
 
-  const [selectedCustomer, setSelectedCustomer] =
-    useState(null);
+  const [selectedCustomer, setSelectedCustomer] = useState(null);
 
-  const [editLoading, setEditLoading] =
-    useState(false);
-
-  // ==========================================
-  // FETCH CUSTOMERS
-  // ==========================================
+  const [editLoading, setEditLoading] = useState(false);
 
   const fetchCustomers = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
 
-      const response = await api(
-        `/customers?page=1&limit=${PAGE_LIMIT}`
-      );
+      const response = await api(`/customers?page=1&limit=${PAGE_LIMIT}`);
 
       const customerData = response?.data ?? [];
 
-      setCustomers(
-        Array.isArray(customerData)
-          ? customerData
-          : []
-      );
+      setCustomers(Array.isArray(customerData) ? customerData : []);
 
       setPagination(
         response?.pagination ?? {
-          total: Array.isArray(customerData)
-            ? customerData.length
-            : 0,
+          total: Array.isArray(customerData) ? customerData.length : 0,
           totalPages: 0,
-        }
+        },
       );
     } catch (err) {
-      setError(
-        err?.message || "Unable to fetch customers."
-      );
+      setError(err?.message || "Unable to fetch customers.");
 
       setCustomers([]);
 
@@ -110,27 +137,18 @@ export default function CustomersPage() {
     fetchCustomers();
   }, [fetchCustomers]);
 
-  // ==========================================
-  // OPEN CREATE CUSTOMER MODEL
-  // ==========================================
-
   const openCreateModal = () => {
-    if (editLoading || modalOpen) return;
+    if (editLoading || modalOpen || kycModalOpen || kycLoading) return;
 
     setError("");
     setSelectedCustomer(null);
     setModalOpen(true);
   };
 
-  // ==========================================
-  // OPEN EDIT CUSTOMER MODEL
-  // ==========================================
-
   const openEditModal = async (customer) => {
-    if (editLoading || modalOpen) return;
+    if (editLoading || modalOpen || kycModalOpen || kycLoading) return;
 
-    const customerId =
-      customer?._id || customer?.id;
+    const customerId = customer?._id || customer?.id;
 
     if (!customerId) {
       setError("Customer ID is missing.");
@@ -141,9 +159,7 @@ export default function CustomersPage() {
       setEditLoading(true);
       setError("");
 
-      const response = await api(
-        `/customers/${customerId}`
-      );
+      const response = await api(`/customers/${customerId}`);
 
       const customerData =
         response?.data?.customer ??
@@ -153,77 +169,43 @@ export default function CustomersPage() {
         response;
 
       if (!customerData?._id && !customerData?.id) {
-        throw new Error(
-          "Customer details not found."
-        );
+        throw new Error("Customer details not found.");
       }
 
       setSelectedCustomer(customerData);
 
       setModalOpen(true);
     } catch (err) {
-      setError(
-        err?.message ||
-          "Unable to fetch customer details."
-      );
+      setError(err?.message || "Unable to fetch customer details.");
     } finally {
       setEditLoading(false);
     }
   };
-
-  // ==========================================
-  // CLOSE CUSTOMER MODEL
-  // ==========================================
 
   const closeCustomerModal = () => {
     setModalOpen(false);
     setSelectedCustomer(null);
   };
 
-  // ==========================================
-  // CREATE / UPDATE CUSTOMER
-  // ==========================================
-
-  const handleCustomerSubmit = async (
-    payload,
-    customerId
-  ) => {
-    // ========================================
-    // UPDATE EXISTING CUSTOMER
-    // ========================================
-
+  const handleCustomerSubmit = async (payload, customerId) => {
     if (customerId) {
       const { documents, ...customerData } = payload;
 
-      // Existing update API accepts JSON.
-      // Prevent silently discarding newly selected files.
-
-      const hasNewDocuments = Object.values(
-        documents || {}
-      ).some((value) =>
-        Array.isArray(value)
-          ? value.length > 0
-          : Boolean(value)
+      const hasNewDocuments = Object.values(documents || {}).some((value) =>
+        Array.isArray(value) ? value.length > 0 : Boolean(value),
       );
 
       if (hasNewDocuments) {
         throw new Error(
-          "Document updates require a separate upload API. Please remove the selected files before updating customer details."
+          "Document updates require a separate upload API. Please remove the selected files before updating customer details.",
         );
       }
 
-      return await api(
-        `/customers/${customerId}`,
-        {
-          method: "PATCH",
-          body: JSON.stringify(customerData),
-        }
-      );
+      return await api(`/customers/${customerId}`, {
+        method: "PATCH",
+        body: JSON.stringify(customerData),
+      });
     }
-
-    // ========================================
-    // CREATE NEW CUSTOMER
-    // ========================================
 
     const formData = buildCustomerFormData(payload);
 
@@ -233,15 +215,10 @@ export default function CustomersPage() {
     });
   };
 
-  // ==========================================
-  // CUSTOMER STATUS UPDATE
-  // ==========================================
-
   const handleStatusUpdate = async (customer) => {
     if (updatingId !== null) return;
 
-    const customerId =
-      customer?._id || customer?.id;
+    const customerId = customer?._id || customer?.id;
 
     if (!customerId) {
       setError("Customer ID is missing.");
@@ -253,7 +230,7 @@ export default function CustomersPage() {
     const confirmed = window.confirm(
       `Are you sure you want to ${
         nextStatus ? "activate" : "deactivate"
-      } ${customer.firstName} ${customer.lastName}?`
+      } ${customer.firstName} ${customer.lastName}?`,
     );
 
     if (!confirmed) return;
@@ -262,20 +239,16 @@ export default function CustomersPage() {
       setUpdatingId(customerId);
       setError("");
 
-      const response = await api(
-        `/customers/${customerId}/status`,
-        {
-          method: "PATCH",
-          body: JSON.stringify({
-            isActive: nextStatus,
-          }),
-        }
-      );
+      const response = await api(`/customers/${customerId}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          isActive: nextStatus,
+        }),
+      });
 
       if (response?.success === false) {
         throw new Error(
-          response?.message ||
-            "Unable to update customer status."
+          response?.message || "Unable to update customer status.",
         );
       }
 
@@ -286,33 +259,23 @@ export default function CustomersPage() {
                 ...item,
                 isActive: nextStatus,
               }
-            : item
-        )
+            : item,
+        ),
       );
     } catch (err) {
-      setError(
-        err?.message ||
-          "Unable to update customer status."
-      );
+      setError(err?.message || "Unable to update customer status.");
     } finally {
       setUpdatingId(null);
     }
   };
 
-  // ==========================================
-  // CUSTOMER SUMMARY
-  // ==========================================
-
-  const activeCount = customers.filter(
-    (customer) => customer.isActive
-  ).length;
+  const activeCount = customers.filter((customer) => customer.isActive).length;
 
   const inactiveCount = customers.filter(
-    (customer) => !customer.isActive
+    (customer) => !customer.isActive,
   ).length;
 
-  const partialResults =
-    pagination.total > customers.length;
+  const partialResults = pagination.total > customers.length;
 
   // ==========================================
   // SUMMARY CARDS
@@ -339,21 +302,14 @@ export default function CustomersPage() {
     },
   ];
 
-  // ==========================================
-  // PAGE UI
-  // ==========================================
-
   return (
     <div className="space-y-6 pb-8">
-
       {/* ==================================== */}
       {/* PAGE HEADER */}
       {/* ==================================== */}
 
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-
         <div>
-
           {/* BREADCRUMB */}
 
           <p className="mb-2 text-sm text-muted-foreground">
@@ -366,7 +322,6 @@ export default function CustomersPage() {
             title="Customer Management"
             description="Manage customer profiles, contact information and status."
           />
-
         </div>
 
         {/* ADD CUSTOMER BUTTON */}
@@ -378,10 +333,8 @@ export default function CustomersPage() {
           className="inline-flex items-center justify-center gap-2"
         >
           <UserPlus size={17} />
-
           Add Customer
         </Button>
-
       </div>
 
       {/* ==================================== */}
@@ -403,17 +356,13 @@ export default function CustomersPage() {
       {/* ==================================== */}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-
         {summaryCards.map((item) => {
           const Icon = item.icon;
 
           return (
             <Card key={item.title}>
-
               <CardContent className="flex items-center justify-between gap-3 p-5">
-
                 <div>
-
                   <p className="text-sm font-medium text-muted-foreground">
                     {item.title}
                   </p>
@@ -421,18 +370,14 @@ export default function CustomersPage() {
                   <p className="mt-2 text-3xl font-bold text-foreground">
                     {loading
                       ? "—"
-                      : Number(
-                          item.value || 0
-                        ).toLocaleString("en-IN")}
+                      : Number(item.value || 0).toLocaleString("en-IN")}
                   </p>
 
-                  {partialResults &&
-                    item.title !== "Total Customers" && (
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Among loaded customers
-                      </p>
-                    )}
-
+                  {partialResults && item.title !== "Total Customers" && (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Among loaded customers
+                    </p>
+                  )}
                 </div>
 
                 <div
@@ -440,13 +385,10 @@ export default function CustomersPage() {
                 >
                   <Icon size={22} />
                 </div>
-
               </CardContent>
-
             </Card>
           );
         })}
-
       </div>
 
       {/* ==================================== */}
@@ -455,8 +397,7 @@ export default function CustomersPage() {
 
       {partialResults && (
         <p className="text-xs text-muted-foreground">
-          Showing the first {customers.length} of{" "}
-          {pagination.total} customers.
+          Showing the first {customers.length} of {pagination.total} customers.
         </p>
       )}
 
@@ -467,9 +408,10 @@ export default function CustomersPage() {
         onRefresh={fetchCustomers}
         onEdit={openEditModal}
         onStatusChange={handleStatusUpdate}
+        onVerifyKyc={canVerifyKyc ? openKycModal : undefined}
         updatingId={updatingId}
         editLoading={editLoading}
-        modalOpen={modalOpen}
+        modalOpen={modalOpen || kycModalOpen}
       />
 
       {/* ==================================== */}
@@ -478,11 +420,7 @@ export default function CustomersPage() {
 
       {modalOpen && (
         <CustomerModel
-          key={
-            selectedCustomer?._id ||
-            selectedCustomer?.id ||
-            "new-customer"
-          }
+          key={selectedCustomer?._id || selectedCustomer?.id || "new-customer"}
           open={modalOpen}
           initialData={selectedCustomer}
           onClose={closeCustomerModal}
@@ -491,6 +429,14 @@ export default function CustomersPage() {
         />
       )}
 
+      {kycModalOpen && (
+        <KycVerificationModel
+          open={kycModalOpen}
+          customer={selectedKycCustomer}
+          onClose={closeKycModal}
+          onSuccess={fetchCustomers}
+        />
+      )}
     </div>
   );
 }

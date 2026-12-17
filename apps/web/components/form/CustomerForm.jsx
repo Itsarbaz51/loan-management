@@ -133,8 +133,7 @@ const bankStatusOptions = [
 // INPUT STYLE
 // ============================================
 
-const inputClass =
-  "h-11 w-full min-w-0 rounded-xl text-sm";
+const inputClass = "h-11 w-full min-w-0 rounded-xl text-sm";
 
 // ============================================
 // FORMAT DATE
@@ -145,9 +144,29 @@ function formatDate(value) {
 
   const date = new Date(value);
 
-  return Number.isNaN(date.getTime())
-    ? ""
-    : date.toISOString().split("T")[0];
+  return Number.isNaN(date.getTime()) ? "" : date.toISOString().split("T")[0];
+}
+
+function calculateAge(dateOfBirth) {
+  if (!dateOfBirth) return "";
+
+  const dob = new Date(`${dateOfBirth}T00:00:00`);
+
+  if (Number.isNaN(dob.getTime())) return "";
+
+  const today = new Date();
+
+  let age = today.getFullYear() - dob.getFullYear();
+
+  const hasBirthdayPassed =
+    today.getMonth() > dob.getMonth() ||
+    (today.getMonth() === dob.getMonth() && today.getDate() >= dob.getDate());
+
+  if (!hasBirthdayPassed) {
+    age--;
+  }
+
+  return age;
 }
 
 // ============================================
@@ -156,12 +175,10 @@ function formatDate(value) {
 
 function getInitialForm(data) {
   const values = Object.fromEntries(
-    Object.entries(initialForm).map(
-      ([key, value]) => [
-        key,
-        data?.[key] ?? value,
-      ]
-    )
+    Object.entries(initialForm).map(([key, value]) => [
+      key,
+      data?.[key] ?? value,
+    ]),
   );
 
   return {
@@ -169,24 +186,16 @@ function getInitialForm(data) {
 
     loanProductId:
       typeof data?.loanProductId === "object"
-        ? data.loanProductId?._id ||
-          data.loanProductId?.id ||
-          ""
+        ? data.loanProductId?._id || data.loanProductId?.id || ""
         : data?.loanProductId || "",
 
     dateOfBirth: formatDate(data?.dateOfBirth),
 
-    monthlyIncome: String(
-      data?.monthlyIncome ?? 0
-    ),
+    monthlyIncome: String(data?.monthlyIncome ?? 0),
 
-    accountNumber: String(
-      data?.accountNumber ?? ""
-    ),
+    accountNumber: String(data?.accountNumber ?? ""),
 
-    confirmAccountNumber: String(
-      data?.accountNumber ?? ""
-    ),
+    confirmAccountNumber: String(data?.accountNumber ?? ""),
   };
 }
 
@@ -207,9 +216,7 @@ export default function CustomerForm({
   // FORM STATES
   // ==========================================
 
-  const [form, setForm] = useState(() =>
-    getInitialForm(initialData)
-  );
+  const [form, setForm] = useState(() => getInitialForm(initialData));
 
   const [documents, setDocuments] = useState({});
   const [errors, setErrors] = useState({});
@@ -218,14 +225,11 @@ export default function CustomerForm({
   // LOAN PRODUCT STATES
   // ==========================================
 
-  const [loanProducts, setLoanProducts] =
-    useState([]);
+  const [loanProducts, setLoanProducts] = useState([]);
 
-  const [loadingProducts, setLoadingProducts] =
-    useState(true);
+  const [loadingProducts, setLoadingProducts] = useState(true);
 
-  const [productError, setProductError] =
-    useState("");
+  const [productError, setProductError] = useState("");
 
   // ==========================================
   // FETCH ACTIVE LOAN PRODUCTS
@@ -239,31 +243,20 @@ export default function CustomerForm({
         setLoadingProducts(true);
         setProductError("");
 
-        const response = await api(
-          "/loan-products?isActive=true"
-        );
+        const response = await api("/loan-products?isActive=true");
 
         if (response?.success === false) {
-          throw new Error(
-            response.message ||
-              "Unable to fetch loan products."
-          );
+          throw new Error(response.message || "Unable to fetch loan products.");
         }
 
         const data = response?.data ?? response;
 
         const products = Array.isArray(data)
           ? data
-          : data?.loanProducts ??
-            data?.products ??
-            data?.data ??
-            [];
+          : (data?.loanProducts ?? data?.products ?? data?.data ?? []);
 
         const activeProducts = Array.isArray(products)
-          ? products.filter(
-              (product) =>
-                product.isActive !== false
-            )
+          ? products.filter((product) => product.isActive !== false)
           : [];
 
         if (!cancelled) {
@@ -271,10 +264,7 @@ export default function CustomerForm({
         }
       } catch (err) {
         if (!cancelled) {
-          setProductError(
-            err?.message ||
-              "Unable to load loan products."
-          );
+          setProductError(err?.message || "Unable to load loan products.");
         }
       } finally {
         if (!cancelled) {
@@ -314,9 +304,7 @@ export default function CustomerForm({
 
   const handleSelectChange = (name, value) => {
     const selectedValue =
-      typeof value === "string"
-        ? value
-        : value?.target?.value ?? "";
+      typeof value === "string" ? value : (value?.target?.value ?? "");
 
     setForm((previous) => ({
       ...previous,
@@ -334,15 +322,11 @@ export default function CustomerForm({
   // ==========================================
 
   const handleFileChange = (event, key) => {
-    const files = Array.from(
-      event.target.files || []
-    );
+    const files = Array.from(event.target.files || []);
 
     setDocuments((previous) => ({
       ...previous,
-      [key]: event.target.multiple
-        ? files
-        : files[0] || null,
+      [key]: event.target.multiple ? files : files[0] || null,
     }));
   };
 
@@ -354,118 +338,94 @@ export default function CustomerForm({
     const newErrors = {};
 
     if (form.firstName.trim().length < 2) {
-      newErrors.firstName =
-        "First name must contain at least 2 characters.";
+      newErrors.firstName = "First name must contain at least 2 characters.";
     }
 
     if (!form.lastName.trim()) {
-      newErrors.lastName =
-        "Last name is required.";
+      newErrors.lastName = "Last name is required.";
     }
 
     if (!form.loanProductId) {
-      newErrors.loanProductId =
-        "Please select a loan product.";
+      newErrors.loanProductId = "Please select a loan product.";
     }
 
-    if (
-      !/^\+?[0-9]{10,15}$/.test(
-        form.phone.trim()
-      )
-    ) {
-      newErrors.phone =
-        "Enter a valid mobile number.";
+    if (!/^\+?[0-9]{10,15}$/.test(form.phone.trim())) {
+      newErrors.phone = "Enter a valid mobile number.";
     }
 
     if (
       form.alternatePhone &&
-      !/^\+?[0-9]{10,15}$/.test(
-        form.alternatePhone.trim()
-      )
+      !/^\+?[0-9]{10,15}$/.test(form.alternatePhone.trim())
     ) {
-      newErrors.alternatePhone =
-        "Enter a valid alternate number.";
+      newErrors.alternatePhone = "Enter a valid alternate number.";
     }
 
-    if (
-      form.email &&
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
-        form.email.trim()
-      )
-    ) {
-      newErrors.email =
-        "Enter a valid email address.";
+    if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+      newErrors.email = "Enter a valid email address.";
     }
 
     if (form.address.trim().length < 5) {
-      newErrors.address =
-        "Enter a valid residential address.";
+      newErrors.address = "Enter a valid residential address.";
     }
 
     if (form.city.trim().length < 2) {
-      newErrors.city =
-        "Enter a valid city.";
+      newErrors.city = "Enter a valid city.";
     }
 
     if (form.state.trim().length < 2) {
-      newErrors.state =
-        "Enter a valid state.";
+      newErrors.state = "Enter a valid state.";
     }
 
-    if (
-      !/^[0-9]{6}$/.test(
-        form.pincode.trim()
-      )
-    ) {
-      newErrors.pincode =
-        "Enter a valid 6-digit pincode.";
+    if (!/^[0-9]{6}$/.test(form.pincode.trim())) {
+      newErrors.pincode = "Enter a valid 6-digit pincode.";
     }
 
     if (
       form.monthlyIncome === "" ||
       Number(form.monthlyIncome) < 0 ||
-      !Number.isFinite(
-        Number(form.monthlyIncome)
-      )
+      !Number.isFinite(Number(form.monthlyIncome))
     ) {
-      newErrors.monthlyIncome =
-        "Enter a valid monthly income.";
+      newErrors.monthlyIncome = "Enter a valid monthly income.";
     }
 
     if (
       form.panNumber &&
-      !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(
-        form.panNumber.trim().toUpperCase()
-      )
+      !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(form.panNumber.trim().toUpperCase())
     ) {
-      newErrors.panNumber =
-        "Enter a valid PAN number.";
+      newErrors.panNumber = "Enter a valid PAN number.";
     }
 
     if (
       form.ifscCode &&
-      !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(
-        form.ifscCode.trim().toUpperCase()
-      )
+      !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(form.ifscCode.trim().toUpperCase())
     ) {
-      newErrors.ifscCode =
-        "Enter a valid IFSC code.";
+      newErrors.ifscCode = "Enter a valid IFSC code.";
     }
 
-    if (
-      form.accountNumber.trim() !==
-      form.confirmAccountNumber.trim()
-    ) {
-      newErrors.confirmAccountNumber =
-        "Account numbers do not match.";
+    if (form.accountNumber.trim() !== form.confirmAccountNumber.trim()) {
+      newErrors.confirmAccountNumber = "Account numbers do not match.";
     }
 
-    if (
-      form.dateOfBirth &&
-      new Date(form.dateOfBirth) > new Date()
-    ) {
-      newErrors.dateOfBirth =
-        "Date of birth cannot be in the future.";
+    // Date of Birth & Minimum Age Validation
+
+    if (!form.dateOfBirth) {
+      newErrors.dateOfBirth = "Date of birth is required.";
+    } else {
+      const dob = new Date(`${form.dateOfBirth}T00:00:00`);
+
+      const today = new Date();
+
+      if (Number.isNaN(dob.getTime())) {
+        newErrors.dateOfBirth = "Enter a valid date of birth.";
+      } else if (dob > today) {
+        newErrors.dateOfBirth = "Date of birth cannot be in the future.";
+      } else {
+        const age = calculateAge(form.dateOfBirth);
+
+        if (age < 18) {
+          newErrors.dateOfBirth = "Customer must be at least 18 years old.";
+        }
+      }
     }
 
     setErrors(newErrors);
@@ -482,10 +442,7 @@ export default function CustomerForm({
 
     if (submitting || loadingProducts) return;
 
-    if (
-      !isEdit &&
-      (productError || loanProducts.length === 0)
-    ) {
+    if (!isEdit && (productError || loanProducts.length === 0)) {
       return;
     }
 
@@ -509,33 +466,24 @@ export default function CustomerForm({
 
       occupation: form.occupation.trim(),
 
-      monthlyIncome: Number(
-        form.monthlyIncome || 0
-      ),
+      monthlyIncome: Number(form.monthlyIncome || 0),
 
       loanProductId: form.loanProductId,
 
       dateOfBirth: form.dateOfBirth || null,
       gender: form.gender || null,
 
-      panNumber: form.panNumber
-        .trim()
-        .toUpperCase(),
+      panNumber: form.panNumber.trim().toUpperCase(),
 
-      aadhaarReference:
-        form.aadhaarReference.trim(),
+      aadhaarReference: form.aadhaarReference.trim(),
 
-      accountHolderName:
-        form.accountHolderName.trim(),
+      accountHolderName: form.accountHolderName.trim(),
 
       bankName: form.bankName.trim(),
 
-      accountNumber:
-        form.accountNumber.trim(),
+      accountNumber: form.accountNumber.trim(),
 
-      ifscCode: form.ifscCode
-        .trim()
-        .toUpperCase(),
+      ifscCode: form.ifscCode.trim().toUpperCase(),
 
       documents,
     };
@@ -568,15 +516,10 @@ export default function CustomerForm({
   if (
     isEdit &&
     form.loanProductId &&
-    !loanProductOptions.some(
-      (option) =>
-        option.value === form.loanProductId
-    )
+    !loanProductOptions.some((option) => option.value === form.loanProductId)
   ) {
     loanProductOptions.push({
-      label:
-        initialData?.loanProductId?.productName ||
-        "Existing Loan Product",
+      label: initialData?.loanProductId?.productName || "Existing Loan Product",
 
       value: form.loanProductId,
     });
@@ -603,7 +546,6 @@ export default function CustomerForm({
       className="w-full min-w-0 space-y-6"
       noValidate
     >
-
       <fieldset
         disabled={submitting}
         className="
@@ -611,17 +553,13 @@ export default function CustomerForm({
           disabled:opacity-70
         "
       >
-
         {/* ================================== */}
         {/* CUSTOMER ID */}
         {/* ================================== */}
 
         {initialData?.customerId && (
           <Card className="w-full p-5">
-
-            <p className="text-sm text-muted-foreground">
-              Customer ID
-            </p>
+            <p className="text-sm text-muted-foreground">Customer ID</p>
 
             <h2 className="mt-1 text-xl font-bold text-primary">
               {initialData.customerId}
@@ -630,7 +568,6 @@ export default function CustomerForm({
             <p className="mt-1 text-xs text-muted-foreground">
               System-generated customer identification number.
             </p>
-
           </Card>
         )}
 
@@ -643,7 +580,6 @@ export default function CustomerForm({
           title="Personal Information"
           description="Enter the customer's basic personal details."
         >
-
           <FormInput
             {...fieldProps}
             name="firstName"
@@ -676,6 +612,34 @@ export default function CustomerForm({
             type="date"
           />
 
+          <div className="min-w-0">
+            <label className="mb-2 block text-sm font-medium text-foreground">
+              Age
+            </label>
+
+            <input
+              type="text"
+              value={
+                form.dateOfBirth
+                  ? `${calculateAge(form.dateOfBirth)} Years`
+                  : ""
+              }
+              placeholder="Automatically calculated"
+              readOnly
+              className="
+      h-11 w-full rounded-xl
+      border border-border
+      bg-muted/50 px-3
+      text-sm text-foreground
+      outline-none cursor-not-allowed
+    "
+            />
+
+            <p className="mt-1 text-xs text-muted-foreground">
+              Minimum eligible age: 18 years
+            </p>
+          </div>
+
           <FormSelect
             name="gender"
             label="Gender"
@@ -683,9 +647,7 @@ export default function CustomerForm({
             options={genderOptions}
             error={errors.gender}
             disabled={submitting}
-            onChange={(value) =>
-              handleSelectChange("gender", value)
-            }
+            onChange={(value) => handleSelectChange("gender", value)}
           />
 
           <FormInput
@@ -694,7 +656,6 @@ export default function CustomerForm({
             label="Occupation"
             placeholder="Salaried / Business / Self-employed"
           />
-
         </Section>
 
         {/* ================================== */}
@@ -706,9 +667,7 @@ export default function CustomerForm({
           title="Loan Information"
           description="Select the loan product the customer wants to apply for."
         >
-
           <div className="col-span-full min-w-0">
-
             <FormSelect
               name="loanProductId"
               label="Loan Product *"
@@ -716,46 +675,29 @@ export default function CustomerForm({
               options={loanProductOptions}
               error={errors.loanProductId}
               disabled={
-                submitting ||
-                loadingProducts ||
-                loanProductOptions.length <= 1
+                submitting || loadingProducts || loanProductOptions.length <= 1
               }
-              onChange={(value) =>
-                handleSelectChange(
-                  "loanProductId",
-                  value
-                )
-              }
+              onChange={(value) => handleSelectChange("loanProductId", value)}
             />
 
             {loadingProducts && (
               <div className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
-
                 <Spinner className="size-4" />
-
                 Fetching available loan products...
-
               </div>
             )}
 
             {!loadingProducts && productError && (
-              <p className="mt-2 text-sm text-destructive">
-                {productError}
-              </p>
+              <p className="mt-2 text-sm text-destructive">{productError}</p>
             )}
 
-            {!loadingProducts &&
-              !productError &&
-              loanProducts.length === 0 && (
-                <p className="mt-2 text-sm text-muted-foreground">
-                  No active loan products available.
-                  Please create or activate a loan
-                  product first.
-                </p>
-              )}
-
+            {!loadingProducts && !productError && loanProducts.length === 0 && (
+              <p className="mt-2 text-sm text-muted-foreground">
+                No active loan products available. Please create or activate a
+                loan product first.
+              </p>
+            )}
           </div>
-
         </Section>
 
         {/* ================================== */}
@@ -767,7 +709,6 @@ export default function CustomerForm({
           title="Contact & Address Information"
           description="Enter customer contact and residential address."
         >
-
           <FormInput
             {...fieldProps}
             name="phone"
@@ -796,7 +737,6 @@ export default function CustomerForm({
           />
 
           <div className="col-span-full min-w-0">
-
             <FormInput
               {...fieldProps}
               name="address"
@@ -805,7 +745,6 @@ export default function CustomerForm({
               autoComplete="street-address"
               required
             />
-
           </div>
 
           <FormInput
@@ -833,7 +772,6 @@ export default function CustomerForm({
             inputMode="numeric"
             required
           />
-
         </Section>
 
         {/* ================================== */}
@@ -845,7 +783,6 @@ export default function CustomerForm({
           title="Financial & Employment Information"
           description="Enter customer income and employment details."
         >
-
           <FormInput
             {...fieldProps}
             name="monthlyIncome"
@@ -855,7 +792,6 @@ export default function CustomerForm({
             placeholder="Enter monthly income"
             required
           />
-
         </Section>
 
         {/* ================================== */}
@@ -867,7 +803,6 @@ export default function CustomerForm({
           title="KYC Information"
           description="Enter customer identity verification details."
         >
-
           <FormInput
             {...fieldProps}
             name="panNumber"
@@ -883,7 +818,6 @@ export default function CustomerForm({
             label="Aadhaar KYC Reference"
             placeholder="Enter secure KYC reference"
           />
-
         </Section>
 
         {/* ================================== */}
@@ -895,7 +829,6 @@ export default function CustomerForm({
           title="Bank Account Information"
           description="Enter bank account details for verification."
         >
-
           <FormInput
             {...fieldProps}
             name="accountHolderName"
@@ -942,13 +875,9 @@ export default function CustomerForm({
             options={bankStatusOptions}
             disabled={submitting}
             onChange={(value) =>
-              handleSelectChange(
-                "bankVerificationStatus",
-                value
-              )
+              handleSelectChange("bankVerificationStatus", value)
             }
           />
-
         </Section>
 
         {/* ================================== */}
@@ -960,15 +889,12 @@ export default function CustomerForm({
           title="Customer Documents"
           description="Select relevant customer documents in PDF or image format."
         >
-
           {isEdit ? (
             <div className="col-span-full rounded-xl border border-border bg-muted/40 p-4">
-
               <p className="text-sm text-muted-foreground">
-                Document replacement is not currently
-                supported while editing customer details.
+                Document replacement is not currently supported while editing
+                customer details.
               </p>
-
             </div>
           ) : (
             <div
@@ -979,21 +905,14 @@ export default function CustomerForm({
                 xl:grid-cols-3
               "
             >
-
               {documentFields.map((doc) => {
-                const selectedFiles =
-                  documents[doc.key];
+                const selectedFiles = documents[doc.key];
 
-                const hasFiles = Array.isArray(
-                  selectedFiles
-                )
+                const hasFiles = Array.isArray(selectedFiles)
                   ? selectedFiles.length > 0
                   : Boolean(selectedFiles);
 
-                const Icon =
-                  doc.key === "photograph"
-                    ? Camera
-                    : Upload;
+                const Icon = doc.key === "photograph" ? Camera : Upload;
 
                 return (
                   <div
@@ -1006,15 +925,11 @@ export default function CustomerForm({
                       hover:border-primary/40
                     "
                   >
-
                     {/* DOCUMENT HEADER */}
 
                     <div className="mb-4 flex items-center gap-3">
-
                       <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-
                         <Icon size={20} />
-
                       </div>
 
                       <label
@@ -1023,7 +938,6 @@ export default function CustomerForm({
                       >
                         {doc.label}
                       </label>
-
                     </div>
 
                     {/* FILE INPUT */}
@@ -1034,12 +948,7 @@ export default function CustomerForm({
                       accept={doc.accept}
                       multiple={doc.multiple || false}
                       disabled={submitting}
-                      onChange={(event) =>
-                        handleFileChange(
-                          event,
-                          doc.key
-                        )
-                      }
+                      onChange={(event) => handleFileChange(event, doc.key)}
                       className="
                         block h-auto w-full min-w-0
                         text-sm text-muted-foreground
@@ -1055,27 +964,19 @@ export default function CustomerForm({
 
                     {hasFiles && (
                       <div className="mt-3 rounded-lg bg-primary/5 px-3 py-2">
-
                         <p className="break-all text-xs font-medium text-primary">
-
                           {Array.isArray(selectedFiles)
                             ? `${selectedFiles.length} file(s) selected`
                             : selectedFiles.name}
-
                         </p>
-
                       </div>
                     )}
-
                   </div>
                 );
               })}
-
             </div>
           )}
-
         </Section>
-
       </fieldset>
 
       {/* ====================================== */}
@@ -1087,8 +988,8 @@ export default function CustomerForm({
           role="alert"
           className="rounded-xl border border-destructive/20 bg-destructive/5 p-4 text-sm text-destructive"
         >
-          Please correct the highlighted fields
-          before submitting the customer form.
+          Please correct the highlighted fields before submitting the customer
+          form.
         </div>
       )}
 
@@ -1106,7 +1007,6 @@ export default function CustomerForm({
           sm:flex-row sm:items-center
         "
       >
-
         {/* CANCEL BUTTON */}
 
         <Button
@@ -1121,7 +1021,6 @@ export default function CustomerForm({
           "
         >
           <X size={17} />
-
           Cancel
         </Button>
 
@@ -1141,32 +1040,20 @@ export default function CustomerForm({
             gap-2 px-6
           "
         >
-
           {submitting ? (
             <>
               <Spinner className="size-4" />
-
               Saving Customer...
             </>
           ) : (
             <>
-              {isEdit ? (
-                <Save size={18} />
-              ) : (
-                <UserPlus size={18} />
-              )}
+              {isEdit ? <Save size={18} /> : <UserPlus size={18} />}
 
-              {submitLabel ||
-                (isEdit
-                  ? "Update Customer"
-                  : "Create Customer")}
+              {submitLabel || (isEdit ? "Update Customer" : "Create Customer")}
             </>
           )}
-
         </Button>
-
       </div>
-
     </form>
   );
 }
@@ -1175,12 +1062,7 @@ export default function CustomerForm({
 // REUSABLE SECTION
 // ============================================
 
-function Section({
-  icon: Icon,
-  title,
-  description,
-  children,
-}) {
+function Section({ icon: Icon, title, description, children }) {
   return (
     <Card
       className="
@@ -1188,7 +1070,6 @@ function Section({
         rounded-2xl
       "
     >
-
       {/* SECTION HEADER */}
 
       <div
@@ -1198,7 +1079,6 @@ function Section({
           px-4 py-4 sm:px-6
         "
       >
-
         <div
           className="
             flex size-11 shrink-0
@@ -1211,19 +1091,14 @@ function Section({
         </div>
 
         <div className="min-w-0">
-
-          <h2 className="text-base font-bold text-foreground">
-            {title}
-          </h2>
+          <h2 className="text-base font-bold text-foreground">{title}</h2>
 
           {description && (
             <p className="mt-1 text-sm leading-5 text-muted-foreground">
               {description}
             </p>
           )}
-
         </div>
-
       </div>
 
       {/* SECTION CONTENT */}
@@ -1239,7 +1114,6 @@ function Section({
       >
         {children}
       </div>
-
     </Card>
   );
 }
@@ -1264,7 +1138,6 @@ function FormInput({
 
   return (
     <div className="w-full min-w-0 space-y-2">
-
       <label
         htmlFor={id}
         className="block text-sm font-semibold text-foreground"
@@ -1280,9 +1153,7 @@ function FormInput({
         onChange={onChange}
         disabled={disabled}
         aria-invalid={Boolean(error)}
-        aria-describedby={
-          error ? `${id}-error` : undefined
-        }
+        aria-describedby={error ? `${id}-error` : undefined}
         className={`
           ${inputClass}
           ${error ? "border-destructive" : ""}
@@ -1291,14 +1162,10 @@ function FormInput({
       />
 
       {error && (
-        <p
-          id={`${id}-error`}
-          className="text-xs font-medium text-destructive"
-        >
+        <p id={`${id}-error`} className="text-xs font-medium text-destructive">
           {error}
         </p>
       )}
-
     </div>
   );
 }
@@ -1320,7 +1187,6 @@ function FormSelect({
 
   return (
     <div className="w-full min-w-0 space-y-2">
-
       <label
         htmlFor={id}
         className="block text-sm font-semibold text-foreground"
@@ -1336,9 +1202,7 @@ function FormSelect({
         onChange={onChange}
         disabled={disabled}
         aria-invalid={Boolean(error)}
-        aria-describedby={
-          error ? `${id}-error` : undefined
-        }
+        aria-describedby={error ? `${id}-error` : undefined}
         className={`
           ${inputClass}
           ${error ? "border-destructive" : ""}
@@ -1346,14 +1210,10 @@ function FormSelect({
       />
 
       {error && (
-        <p
-          id={`${id}-error`}
-          className="text-xs font-medium text-destructive"
-        >
+        <p id={`${id}-error`} className="text-xs font-medium text-destructive">
           {error}
         </p>
       )}
-
     </div>
   );
 }

@@ -10,6 +10,7 @@ import {
   Phone,
   Mail,
   MapPin,
+  ShieldCheck,
 } from "lucide-react";
 
 // Core Table Components
@@ -52,9 +53,8 @@ const formatDate = (value) => {
 // ============================================
 
 const getFullName = (customer) =>
-  [customer.firstName, customer.lastName]
-    .filter(Boolean)
-    .join(" ") || "Unknown Customer";
+  [customer.firstName, customer.lastName].filter(Boolean).join(" ") ||
+  "Unknown Customer";
 
 // ============================================
 // CUSTOMER TABLE COMPONENT
@@ -67,6 +67,7 @@ export default function CustomersTable({
   onRefresh,
   onEdit,
   onStatusChange,
+  onVerifyKyc, // NEW
   updatingId = null,
   editLoading = false,
   modalOpen = false,
@@ -103,7 +104,7 @@ export default function CustomersTable({
         },
       },
     ],
-    []
+    [],
   );
 
   // ==========================================
@@ -126,21 +127,17 @@ export default function CustomersTable({
 
         render: (row) => (
           <div className="flex min-w-[190px] items-center gap-3">
-
             {/* CUSTOMER AVATAR */}
 
             <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-sm font-bold text-primary">
-
               {row.firstName?.[0]?.toUpperCase()}
 
               {row.lastName?.[0]?.toUpperCase()}
-
             </div>
 
             {/* CUSTOMER INFORMATION */}
 
             <div className="min-w-0">
-
               <p className="font-semibold text-foreground">
                 {getFullName(row)}
               </p>
@@ -148,9 +145,7 @@ export default function CustomersTable({
               <p className="mt-1 text-xs text-muted-foreground">
                 {row.customerId || "—"}
               </p>
-
             </div>
-
           </div>
         ),
       },
@@ -166,36 +161,21 @@ export default function CustomersTable({
 
         render: (row) => (
           <div className="min-w-[170px] space-y-1">
-
             <p className="flex items-center gap-2 text-sm text-foreground">
-
-              <Phone
-                size={13}
-                className="shrink-0 text-muted-foreground"
-              />
+              <Phone size={13} className="shrink-0 text-muted-foreground" />
 
               {row.phone || "—"}
-
             </p>
 
             {row.email && (
               <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Mail size={13} className="shrink-0" />
 
-                <Mail
-                  size={13}
-                  className="shrink-0"
-                />
-
-                <span
-                  className="max-w-[160px] truncate"
-                  title={row.email}
-                >
+                <span className="max-w-[160px] truncate" title={row.email}>
                   {row.email}
                 </span>
-
               </p>
             )}
-
           </div>
         ),
       },
@@ -212,18 +192,11 @@ export default function CustomersTable({
 
         render: (row) => (
           <div className="flex min-w-[140px] items-center gap-2 text-sm">
-
-            <MapPin
-              size={14}
-              className="shrink-0 text-muted-foreground"
-            />
+            <MapPin size={14} className="shrink-0 text-muted-foreground" />
 
             <span className="text-foreground">
-              {[row.city, row.state]
-                .filter(Boolean)
-                .join(", ") || "—"}
+              {[row.city, row.state].filter(Boolean).join(", ") || "—"}
             </span>
-
           </div>
         ),
       },
@@ -238,16 +211,13 @@ export default function CustomersTable({
         label: "Monthly Income",
         sortable: true,
 
-        sortValue: (row) =>
-          Number(row.monthlyIncome) || 0,
+        sortValue: (row) => Number(row.monthlyIncome) || 0,
 
         render: (row) => (
           <span className="whitespace-nowrap font-semibold text-foreground">
-
             {row.monthlyIncome != null
               ? formatCurrency(row.monthlyIncome)
               : "—"}
-
           </span>
         ),
       },
@@ -262,8 +232,7 @@ export default function CustomersTable({
         label: "Status",
         sortable: true,
 
-        sortValue: (row) =>
-          row.isActive ? 1 : 0,
+        sortValue: (row) => (row.isActive ? 1 : 0),
 
         render: (row) => (
           <span
@@ -278,20 +247,14 @@ export default function CustomersTable({
               }
             `}
           >
-
             <span
               className={`
                 size-1.5 rounded-full
-                ${
-                  row.isActive
-                    ? "bg-primary"
-                    : "bg-destructive"
-                }
+                ${row.isActive ? "bg-primary" : "bg-destructive"}
               `}
             />
 
             {row.isActive ? "Active" : "Inactive"}
-
           </span>
         ),
       },
@@ -306,14 +269,11 @@ export default function CustomersTable({
         label: "Created",
         sortable: true,
 
-        sortValue: (row) =>
-          new Date(row.createdAt || 0).getTime() || 0,
+        sortValue: (row) => new Date(row.createdAt || 0).getTime() || 0,
 
         render: (row) => (
           <span className="whitespace-nowrap text-sm text-muted-foreground">
-
             {formatDate(row.createdAt)}
-
           </span>
         ),
       },
@@ -331,8 +291,7 @@ export default function CustomersTable({
         cellClassName: "text-right",
 
         render: (row) => {
-          const customerId =
-            row._id || row.id;
+          const customerId = row._id || row.id;
 
           return (
             <RowActions
@@ -345,43 +304,43 @@ export default function CustomersTable({
                   disabled: !customerId,
 
                   onClick: () =>
-                    router.push(
-                      `/dashboard/customers/${customerId}`
-                    ),
+                    router.push(`/dashboard/customers/${customerId}`),
                 },
                 {
                   key: "edit",
 
-                  label: editLoading
-                    ? "Loading Customer..."
-                    : "Edit Customer",
+                  label: editLoading ? "Loading Customer..." : "Edit Customer",
 
                   icon: Pencil,
 
-                  disabled:
-                    editLoading ||
-                    modalOpen ||
-                    !customerId,
+                  disabled: editLoading || modalOpen || !customerId,
 
                   onClick: () => onEdit?.(row),
                 },
+
+                ...(onVerifyKyc
+                  ? [
+                      {
+                        key: "verify-kyc",
+                        label: "Verify KYC",
+                        icon: ShieldCheck,
+                        disabled: !customerId || modalOpen || editLoading,
+                        onClick: () => onVerifyKyc(row),
+                      },
+                    ]
+                  : []),
                 {
                   key: "status",
 
-                  label: row.isActive
-                    ? "Deactivate"
-                    : "Activate",
+                  label: row.isActive ? "Deactivate" : "Activate",
 
                   icon: Power,
 
                   destructive: row.isActive,
 
-                  disabled:
-                    updatingId !== null ||
-                    !customerId,
+                  disabled: updatingId !== null || !customerId,
 
-                  onClick: () =>
-                    onStatusChange?.(row),
+                  onClick: () => onStatusChange?.(row),
                 },
               ]}
             />
@@ -393,10 +352,11 @@ export default function CustomersTable({
       router,
       onEdit,
       onStatusChange,
+      onVerifyKyc,
       updatingId,
       editLoading,
       modalOpen,
-    ]
+    ],
   );
 
   // ==========================================
@@ -409,7 +369,7 @@ export default function CustomersTable({
         ...customer,
         fullName: getFullName(customer),
       })),
-    [rows]
+    [rows],
   );
 
   // ==========================================

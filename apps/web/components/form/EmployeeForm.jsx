@@ -362,14 +362,14 @@ export default function EmployeeForm({
               value={form.password}
               onChange={update}
               required={!isEdit}
-              minLength={12}
+              minLength={8}
               maxLength={100}
               disabled={loading}
               autoComplete="new-password"
               placeholder={
                 isEdit
                   ? "Leave blank to keep current"
-                  : "Minimum 12 characters"
+                  : "Minimum 8 characters"
               }
               className="h-12 w-full pl-11"
             />

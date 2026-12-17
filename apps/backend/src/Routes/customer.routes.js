@@ -7,6 +7,8 @@ import {
   editCustomer,
   updateCustomerStatus,
   deleteCustomer,
+  verifyCustomerKyc,
+  verifyCustomerDocument,
 } from '../controllers/customer.controller.js';
 
 import { protect } from '../middlewares/auth.middleware.js';
@@ -22,16 +24,18 @@ import {
   getCustomerSchema,
   customerListSchema,
   customerStatusSchema,
+  verifyKycSchema,
+  verifyCustomerDocumentSchema,
 } from '../Validations/customer.validation.js';
 
 import { ApiError } from '../lib/ApiError.js';
 
 const router = express.Router();
 
-// All routes require authentication
+
 router.use(protect);
 
-// CREATE CUSTOMER
+
 router.post(
   '/',
   authorize('customers:create'),
@@ -40,7 +44,6 @@ router.post(
   createCustomer,
 );
 
-// GET ALL CUSTOMERS
 router.get(
   '/',
   authorize('customers:read'),
@@ -48,7 +51,23 @@ router.get(
   getCustomers,
 );
 
-// GET CUSTOMER BY ID
+
+router.patch(
+  '/:id/kyc',
+  authorize('verification:perform'),
+  validate(verifyKycSchema),
+  verifyCustomerKyc,
+);
+
+
+router.patch(
+  '/:id/documents/verify',
+  authorize('verification:perform'),
+  validate(verifyCustomerDocumentSchema),
+  verifyCustomerDocument,
+);
+
+
 router.get(
   '/:id',
   authorize('customers:read'),
@@ -56,7 +75,6 @@ router.get(
   getCustomerById,
 );
 
-// UPDATE CUSTOMER
 router.patch(
   '/:id',
   authorize('customers:update'),
@@ -65,7 +83,7 @@ router.patch(
   editCustomer,
 );
 
-// ACTIVATE / DEACTIVATE CUSTOMER
+
 router.patch(
   '/:id/status',
   authorize('customers:update'),
@@ -73,7 +91,7 @@ router.patch(
   updateCustomerStatus,
 );
 
-// DELETE CUSTOMER - ADMIN ONLY
+
 router.delete(
   '/:id',
   (req, res, next) => {

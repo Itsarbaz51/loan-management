@@ -1,114 +1,163 @@
 import asyncHandler from '../lib/AsyncHandler.js';
 import * as customerService from '../services/customer.service.js';
 
-// Create customer
-export const createCustomer = asyncHandler(
-  async (req, res) => {
-    const customer = await customerService.createCustomer(
-      req.body,
-      req.files,
-      req.user._id,
-    );
+// ============================================
+// CREATE CUSTOMER
+// ============================================
 
-    res.set('Cache-Control', 'private, no-store');
+export const createCustomer = asyncHandler(async (req, res) => {
+  const customer = await customerService.createCustomer(
+    req.body,
+    req.files,
+    req.user._id,
+  );
 
-    return res.status(201).json({
-      success: true,
-      message: 'Customer created successfully',
-      data: customer,
-    });
-  },
-);
+  res.set('Cache-Control', 'private, no-store');
 
-// Get all customers
-export const getCustomers = asyncHandler(
-  async (req, res) => {
-    const result = await customerService.getCustomers(
-      req.validatedQuery,
-    );
+  return res.status(201).json({
+    success: true,
+    message: 'Customer created successfully',
+    data: customer,
+  });
+});
 
-    res.set('Cache-Control', 'private, no-store');
+// ============================================
+// GET ALL CUSTOMERS
+// ============================================
 
-    return res.status(200).json({
-      success: true,
-      message: 'Customers fetched successfully',
-      data: result.customers,
-      pagination: result.pagination,
-    });
-  },
-);
+export const getCustomers = asyncHandler(async (req, res) => {
+  const result = await customerService.getCustomers(req.validatedQuery);
 
-// Get customer by ID
-export const getCustomerById = asyncHandler(
-  async (req, res) => {
-    const customer = await customerService.getCustomerById(
-      req.validatedParams.id,
-    );
+  res.set('Cache-Control', 'private, no-store');
 
-    res.set('Cache-Control', 'private, no-store');
+  return res.status(200).json({
+    success: true,
+    message: 'Customers fetched successfully',
+    data: result.customers,
+    pagination: result.pagination,
+  });
+});
 
-    return res.status(200).json({
-      success: true,
-      message: 'Customer fetched successfully',
-      data: customer,
-    });
-  },
-);
+// ============================================
+// GET CUSTOMER BY ID
+// ============================================
 
-// Edit customer
-export const editCustomer = asyncHandler(
-  async (req, res) => {
-    const customer = await customerService.editCustomer(
-      req.validatedParams.id,
-      req.body,
-      req.files,
-      req.user._id,
-    );
+export const getCustomerById = asyncHandler(async (req, res) => {
+  const customer = await customerService.getCustomerById(
+    req.validatedParams.id,
+  );
 
-    res.set('Cache-Control', 'private, no-store');
+  res.set('Cache-Control', 'private, no-store');
 
-    return res.status(200).json({
-      success: true,
-      message: 'Customer updated successfully',
-      data: customer,
-    });
-  },
-);
+  return res.status(200).json({
+    success: true,
+    message: 'Customer fetched successfully',
+    data: customer,
+  });
+});
 
-// Update customer status
-export const updateCustomerStatus = asyncHandler(
-  async (req, res) => {
-    const customer =
-      await customerService.updateCustomerStatus(
-        req.validatedParams.id,
-        req.body.isActive,
-        req.user._id,
-      );
+// ============================================
+// EDIT CUSTOMER
+// ============================================
 
-    res.set('Cache-Control', 'private, no-store');
+export const editCustomer = asyncHandler(async (req, res) => {
+  const customer = await customerService.editCustomer(
+    req.validatedParams.id,
+    req.body,
+    req.files,
+    req.user._id,
+  );
 
-    return res.status(200).json({
-      success: true,
-      message: 'Customer status updated successfully',
-      data: customer,
-    });
-  },
-);
+  res.set('Cache-Control', 'private, no-store');
 
-// Delete customer
-export const deleteCustomer = asyncHandler(
-  async (req, res) => {
-    const customer = await customerService.deleteCustomer(
-      req.validatedParams.id,
-      req.user._id,
-    );
+  return res.status(200).json({
+    success: true,
+    message: 'Customer updated successfully',
+    data: customer,
+  });
+});
 
-    res.set('Cache-Control', 'private, no-store');
+// ============================================
+// UPDATE CUSTOMER STATUS
+// ============================================
 
-    return res.status(200).json({
-      success: true,
-      message: 'Customer deleted successfully',
-      data: customer,
-    });
-  },
-);
+export const updateCustomerStatus = asyncHandler(async (req, res) => {
+  const customer = await customerService.updateCustomerStatus(
+    req.validatedParams.id,
+    req.body.isActive,
+    req.user._id,
+  );
+
+  res.set('Cache-Control', 'private, no-store');
+
+  return res.status(200).json({
+    success: true,
+    message: 'Customer status updated successfully',
+    data: customer,
+  });
+});
+
+// ============================================
+// DELETE CUSTOMER
+// ============================================
+
+export const deleteCustomer = asyncHandler(async (req, res) => {
+  const customer = await customerService.deleteCustomer(
+    req.validatedParams.id,
+    req.user._id,
+  );
+
+  res.set('Cache-Control', 'private, no-store');
+
+  return res.status(200).json({
+    success: true,
+    message: 'Customer deleted successfully',
+    data: customer,
+  });
+});
+
+// ============================================
+// VERIFY CUSTOMER KYC
+// ============================================
+
+export const verifyCustomerKyc = asyncHandler(async (req, res) => {
+  const customer = await customerService.verifyCustomerKyc(
+    req.validatedParams.id,
+    req.body,
+    req.user._id,
+  );
+
+  res.set('Cache-Control', 'private, no-store');
+
+  return res.status(200).json({
+    success: true,
+    message:
+      req.body.status === 'VERIFIED'
+        ? 'Customer KYC verified successfully'
+        : 'Customer KYC rejected successfully',
+    data: customer,
+  });
+});
+
+// ============================================
+// VERIFY CUSTOMER DOCUMENT
+// ============================================
+
+export const verifyCustomerDocument = asyncHandler(async (req, res) => {
+  const customer = await customerService.verifyCustomerDocument(
+    req.validatedParams.id,
+    req.body,
+    req.user._id,
+  );
+
+  res.set('Cache-Control', 'private, no-store');
+
+  return res.status(200).json({
+    success: true,
+    message:
+      req.body.status === 'VERIFIED'
+        ? 'Customer document verified successfully'
+        : 'Customer document rejected successfully',
+    data: customer,
+  });
+});

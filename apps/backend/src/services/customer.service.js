@@ -9,7 +9,10 @@ import {
   signCustomerDocuments,
 } from './customerDocument.service.js';
 
-// Generate unique customer ID
+// ============================================
+// GENERATE UNIQUE CUSTOMER ID
+// ============================================
+
 const generateCustomerId = async () => {
   const latest = await Customer.findOne({
     customerId: /^CUST[0-9]+$/,
@@ -18,14 +21,15 @@ const generateCustomerId = async () => {
     .select('customerId')
     .lean();
 
-  const lastNumber = latest
-    ? Number(latest.customerId.replace('CUST', ''))
-    : 0;
+  const lastNumber = latest ? Number(latest.customerId.replace('CUST', '')) : 0;
 
   return `CUST${String(lastNumber + 1).padStart(5, '0')}`;
 };
 
-// Find customer
+// ============================================
+// FIND CUSTOMER
+// ============================================
+
 const findCustomer = async (customerId) => {
   const customer = await Customer.findOne({
     _id: customerId,
@@ -39,12 +43,13 @@ const findCustomer = async (customerId) => {
   return customer;
 };
 
-// Validate active loan product
+// ============================================
+// VALIDATE ACTIVE LOAN PRODUCT
+// ============================================
+
 const validateLoanProduct = async (loanProductId) => {
   if (!loanProductId) {
-    throw ApiError.badRequest(
-      'Please select a loan product',
-    );
+    throw ApiError.badRequest('Please select a loan product');
   }
 
   const loanProduct = await LoanProduct.findOne({
@@ -53,15 +58,16 @@ const validateLoanProduct = async (loanProductId) => {
   }).select('_id productName productCode loanType');
 
   if (!loanProduct) {
-    throw ApiError.badRequest(
-      'Selected loan product is invalid or inactive',
-    );
+    throw ApiError.badRequest('Selected loan product is invalid or inactive');
   }
 
   return loanProduct;
 };
 
-// Prepare customer data
+// ============================================
+// PREPARE CUSTOMER DATA
+// ============================================
+
 const prepareCustomerData = (data) => {
   const clean = { ...data };
 
@@ -72,12 +78,9 @@ const prepareCustomerData = (data) => {
   delete clean.confirmAccountNumber;
 
   if (clean.accountNumber) {
-    clean.accountNumberEncrypted = encryptValue(
-      clean.accountNumber,
-    );
+    clean.accountNumberEncrypted = encryptValue(clean.accountNumber);
 
-    clean.accountNumberLast4 =
-      clean.accountNumber.slice(-4);
+    clean.accountNumberLast4 = clean.accountNumber.slice(-4);
 
     delete clean.accountNumber;
   }
@@ -85,7 +88,10 @@ const prepareCustomerData = (data) => {
   return clean;
 };
 
-// Prepare safe customer response
+// ============================================
+// PREPARE SAFE CUSTOMER RESPONSE
+// ============================================
+
 const prepareCustomerResponse = (customer) => {
   const data =
     typeof customer.toObject === 'function'
@@ -95,19 +101,16 @@ const prepareCustomerResponse = (customer) => {
   delete data.accountNumberEncrypted;
   delete data.accountNumber;
 
-  data.documents = signCustomerDocuments(
-    data.documents,
-  );
+  data.documents = signCustomerDocuments(data.documents);
 
   return data;
 };
 
-// Create customer
-export const createCustomer = async (
-  data,
-  files,
-  employeeId,
-) => {
+// ============================================
+// CREATE CUSTOMER
+// ============================================
+
+export const createCustomer = async (data, files, employeeId) => {
   await validateLoanProduct(data.loanProductId);
 
   const customerId = await generateCustomerId();
@@ -120,10 +123,7 @@ export const createCustomer = async (
 
   await customer.save();
 
-  const documents = await uploadCustomerDocuments(
-    files,
-    customer._id,
-  );
+  const documents = await uploadCustomerDocuments(files, customer._id);
 
   customer.documents = {
     ...customer.documents?.toObject?.(),
@@ -135,7 +135,10 @@ export const createCustomer = async (
   return prepareCustomerResponse(customer);
 };
 
-// Get all customers
+// ============================================
+// GET ALL CUSTOMERS
+// ============================================
+
 export const getCustomers = async (filters = {}) => {
   const page = Number(filters.page) || 1;
   const limit = Number(filters.limit) || 10;
@@ -150,52 +153,21 @@ export const getCustomers = async (filters = {}) => {
   }
 
   if (filters.search) {
-    const search = filters.search.replace(
-      /[.*+?^${}()|[\]\\]/g,
-      '\\$&',
-    );
+    const search = filters.search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
     query.$or = [
-      {
-        customerId: {
-          $regex: search,
-          $options: 'i',
-        },
-      },
-      {
-        firstName: {
-          $regex: search,
-          $options: 'i',
-        },
-      },
-      {
-        lastName: {
-          $regex: search,
-          $options: 'i',
-        },
-      },
-      {
-        phone: {
-          $regex: search,
-          $options: 'i',
-        },
-      },
-      {
-        email: {
-          $regex: search,
-          $options: 'i',
-        },
-      },
+      { customerId: { $regex: search, $options: 'i' } },
+      { firstName: { $regex: search, $options: 'i' } },
+      { lastName: { $regex: search, $options: 'i' } },
+      { phone: { $regex: search, $options: 'i' } },
+      { email: { $regex: search, $options: 'i' } },
     ];
   }
 
   const [customers, total] = await Promise.all([
     Customer.find(query)
       .select('-accountNumberEncrypted -documents')
-      .populate(
-        'loanProductId',
-        'productName productCode loanType',
-      )
+      .populate('loanProductId', 'productName productCode loanType')
       .populate('createdBy', 'name email')
       .populate('updatedBy', 'name email')
       .sort({ createdAt: -1 })
@@ -217,17 +189,17 @@ export const getCustomers = async (filters = {}) => {
   };
 };
 
-// Get customer with signed document URLs
+// ============================================
+// GET CUSTOMER BY ID
+// ============================================
+
 export const getCustomerById = async (customerId) => {
   const customer = await Customer.findOne({
     _id: customerId,
     isDeleted: false,
   })
     .select('-accountNumberEncrypted')
-    .populate(
-      'loanProductId',
-      'productName productCode loanType',
-    )
+    .populate('loanProductId', 'productName productCode loanType')
     .populate('createdBy', 'name email')
     .populate('updatedBy', 'name email')
     .lean();
@@ -239,13 +211,11 @@ export const getCustomerById = async (customerId) => {
   return prepareCustomerResponse(customer);
 };
 
-// Edit customer
-export const editCustomer = async (
-  customerId,
-  data,
-  files,
-  employeeId,
-) => {
+// ============================================
+// EDIT CUSTOMER
+// ============================================
+
+export const editCustomer = async (customerId, data, files, employeeId) => {
   const customer = await findCustomer(customerId);
 
   if (data.loanProductId) {
@@ -258,17 +228,11 @@ export const editCustomer = async (
 
   customer.updatedBy = employeeId;
 
-  const documents = await uploadCustomerDocuments(
-    files,
-    customer._id,
-  );
+  const documents = await uploadCustomerDocuments(files, customer._id);
 
   for (const [key, value] of Object.entries(documents)) {
     if (Array.isArray(value)) {
-      customer.documents[key] = [
-        ...(customer.documents[key] || []),
-        ...value,
-      ];
+      customer.documents[key] = [...(customer.documents[key] || []), ...value];
     } else {
       customer.documents[key] = value;
     }
@@ -279,7 +243,10 @@ export const editCustomer = async (
   return prepareCustomerResponse(customer);
 };
 
-// Update customer status
+// ============================================
+// UPDATE CUSTOMER STATUS
+// ============================================
+
 export const updateCustomerStatus = async (
   customerId,
   isActive,
@@ -300,11 +267,11 @@ export const updateCustomerStatus = async (
   return response;
 };
 
-// Soft delete customer
-export const deleteCustomer = async (
-  customerId,
-  employeeId,
-) => {
+// ============================================
+// DELETE CUSTOMER
+// ============================================
+
+export const deleteCustomer = async (customerId, employeeId) => {
   const customer = await findCustomer(customerId);
 
   customer.isActive = false;
@@ -319,4 +286,72 @@ export const deleteCustomer = async (
   delete response.documents;
 
   return response;
+};
+
+// ============================================
+// VERIFY OVERALL CUSTOMER KYC
+// ============================================
+
+export const verifyCustomerKyc = async (customerId, data, employeeId) => {
+  const customer = await findCustomer(customerId);
+
+  const { status, remarks = '', rejectionReason = '' } = data;
+
+  customer.kycStatus = status;
+  customer.kycVerifiedBy = employeeId;
+  customer.kycVerifiedAt = new Date();
+  customer.kycRemarks = remarks;
+
+  if (status === 'REJECTED') {
+    customer.kycRejectionReason = rejectionReason;
+  } else {
+    customer.kycRejectionReason = '';
+  }
+
+  customer.updatedBy = employeeId;
+
+  await customer.save();
+
+  return prepareCustomerResponse(customer);
+};
+
+// ============================================
+// VERIFY INDIVIDUAL CUSTOMER DOCUMENT
+// ============================================
+
+export const verifyCustomerDocument = async (customerId, data, employeeId) => {
+  const customer = await findCustomer(customerId);
+
+  const { documentType, documentIndex, status, remarks = '' } = data;
+
+  const arrayDocumentTypes = ['salarySlips', 'bankStatement'];
+
+  let document;
+
+  if (arrayDocumentTypes.includes(documentType)) {
+    const documents = customer.documents?.[documentType];
+
+    if (!Array.isArray(documents) || !documents[documentIndex]) {
+      throw ApiError.notFound('Customer document not found');
+    }
+
+    document = documents[documentIndex];
+  } else {
+    document = customer.documents?.[documentType];
+
+    if (!document) {
+      throw ApiError.notFound('Customer document not found');
+    }
+  }
+
+  document.verificationStatus = status;
+  document.verifiedBy = employeeId;
+  document.verifiedAt = new Date();
+  document.verificationRemarks = remarks;
+
+  customer.updatedBy = employeeId;
+
+  await customer.save();
+
+  return prepareCustomerResponse(customer);
 };

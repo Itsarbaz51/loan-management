@@ -13,7 +13,7 @@ export const ROLE_PERMISSIONS = {
   [ROLES.ADMIN]: [
     'dashboard:read',
 
-    // Employee Management
+    // Employee Management 
     'users:create',
     'users:read',
     'users:update',
