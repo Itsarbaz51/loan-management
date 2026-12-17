@@ -122,7 +122,7 @@ export const createCustomer = async (data, files, employeeId) => {
   });
 
   await customer.save();
-
+ 
   const documents = await uploadCustomerDocuments(files, customer._id);
 
   customer.documents = {
@@ -288,6 +288,18 @@ export const deleteCustomer = async (customerId, employeeId) => {
   return response;
 };
 
+
+ // ============================================
+ // REQUIRED KYC DOCUMENTS
+ // ============================================
+
+const REQUIRED_KYC_DOCUMENTS = [
+  { key: 'photograph', label: 'Photograph' },
+  { key: 'panDocument', label: 'PAN Card' },
+  { key: 'aadhaarDocument', label: 'Aadhaar Card' },
+  { key: 'addressProof', label: 'Address Proof' },
+];
+
 // ============================================
 // VERIFY OVERALL CUSTOMER KYC
 // ============================================
@@ -296,6 +308,25 @@ export const verifyCustomerKyc = async (customerId, data, employeeId) => {
   const customer = await findCustomer(customerId);
 
   const { status, remarks = '', rejectionReason = '' } = data;
+
+  // Mandatory document verification check
+  if (status === 'VERIFIED') {
+    const pendingDocuments = REQUIRED_KYC_DOCUMENTS.filter(({ key }) => {
+      const document = customer.documents?.[key];
+
+      return !document || document.verificationStatus !== 'VERIFIED';
+    });
+
+    if (pendingDocuments.length > 0) {
+      const missingDocuments = pendingDocuments
+        .map((document) => document.label)
+        .join(', ');
+
+      throw ApiError.badRequest(
+        `KYC cannot be approved. Please verify these mandatory documents first: ${missingDocuments}`,
+      );
+    }
+  }
 
   customer.kycStatus = status;
   customer.kycVerifiedBy = employeeId;
@@ -319,10 +350,19 @@ export const verifyCustomerKyc = async (customerId, data, employeeId) => {
 // VERIFY INDIVIDUAL CUSTOMER DOCUMENT
 // ============================================
 
-export const verifyCustomerDocument = async (customerId, data, employeeId) => {
+export const verifyCustomerDocument = async (
+  customerId,
+  data,
+  employeeId,
+) => {
   const customer = await findCustomer(customerId);
 
-  const { documentType, documentIndex, status, remarks = '' } = data;
+  const {
+    documentType,
+    documentIndex,
+    status,
+    remarks = '',
+  } = data;
 
   const arrayDocumentTypes = ['salarySlips', 'bankStatement'];
 
@@ -331,7 +371,12 @@ export const verifyCustomerDocument = async (customerId, data, employeeId) => {
   if (arrayDocumentTypes.includes(documentType)) {
     const documents = customer.documents?.[documentType];
 
-    if (!Array.isArray(documents) || !documents[documentIndex]) {
+    if (
+      !Array.isArray(documents) ||
+      !Number.isInteger(documentIndex) ||
+      documentIndex < 0 ||
+      !documents[documentIndex]
+    ) {
       throw ApiError.notFound('Customer document not found');
     }
 
