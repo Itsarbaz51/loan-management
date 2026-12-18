@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "@/hook/useAuth";
+import { CarFront } from "lucide-react";
 
 // Main Menu
 
@@ -53,6 +54,13 @@ const mainMenu = [
     icon: FileText,
     permission: "loanApplications:read",
   },
+
+  {
+  name: "Vehicle Management",
+  href: "/dashboard/vehicles",
+  icon: CarFront,
+  permission: "vehicles:read",
+},
 ];
 
 const administrationMenu = [

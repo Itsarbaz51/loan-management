@@ -43,6 +43,18 @@ export const ROLE_PERMISSIONS = {
     'approval-limits:manage',
     'accounting:configure',
     'reports:read',
+
+
+    // Vehicle Management
+    'vehicles:read',
+    'vehicles:sync',
+
+    'roles:manage',
+    'settings:manage',
+    'products:manage',
+    'approval-limits:manage',
+    'accounting:configure',
+    'reports:read',
   ],
 
   [ROLES.LOAN_MANAGER]: [
