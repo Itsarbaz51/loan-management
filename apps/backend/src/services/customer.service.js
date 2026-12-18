@@ -122,7 +122,7 @@ export const createCustomer = async (data, files, employeeId) => {
   });
 
   await customer.save();
- 
+
   const documents = await uploadCustomerDocuments(files, customer._id);
 
   customer.documents = {
@@ -288,10 +288,9 @@ export const deleteCustomer = async (customerId, employeeId) => {
   return response;
 };
 
-
- // ============================================
- // REQUIRED KYC DOCUMENTS
- // ============================================
+// ============================================
+// REQUIRED KYC DOCUMENTS
+// ============================================
 
 const REQUIRED_KYC_DOCUMENTS = [
   { key: 'photograph', label: 'Photograph' },
@@ -308,6 +307,12 @@ export const verifyCustomerKyc = async (customerId, data, employeeId) => {
   const customer = await findCustomer(customerId);
 
   const { status, remarks = '', rejectionReason = '' } = data;
+
+  if (customer.kycStatus === 'VERIFIED') {
+    throw ApiError.badRequest(
+      'Customer KYC is already verified and cannot be changed.',
+    );
+  }
 
   // Mandatory document verification check
   if (status === 'VERIFIED') {
@@ -350,19 +355,10 @@ export const verifyCustomerKyc = async (customerId, data, employeeId) => {
 // VERIFY INDIVIDUAL CUSTOMER DOCUMENT
 // ============================================
 
-export const verifyCustomerDocument = async (
-  customerId,
-  data,
-  employeeId,
-) => {
+export const verifyCustomerDocument = async (customerId, data, employeeId) => {
   const customer = await findCustomer(customerId);
 
-  const {
-    documentType,
-    documentIndex,
-    status,
-    remarks = '',
-  } = data;
+  const { documentType, documentIndex, status, remarks = '' } = data;
 
   const arrayDocumentTypes = ['salarySlips', 'bankStatement'];
 

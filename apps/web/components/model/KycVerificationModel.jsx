@@ -350,63 +350,96 @@ export default function KycVerificationModel({
 
         {/* OVERALL KYC DECISION */}
 
+        {/* OVERALL KYC DECISION */}
+
         <section className="space-y-4 rounded-xl border border-border p-4">
-          <h3 className="font-bold text-foreground">Final KYC Decision</h3>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="font-bold text-foreground">Final KYC Decision</h3>
 
-          <div>
-            <label className="mb-2 block text-sm font-medium">
-              Verification Remarks
-            </label>
-
-            <textarea
-              value={remarks}
-              onChange={(event) => setRemarks(event.target.value)}
-              rows={3}
-              placeholder="Enter overall KYC remarks..."
-              className="w-full rounded-lg border border-border bg-background p-3 text-sm outline-none focus:border-primary"
-            />
+            {customer.kycStatus === "VERIFIED" && (
+              <span className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary">
+                <CheckCircle2 size={15} />
+                KYC VERIFIED
+              </span>
+            )}
           </div>
 
-          <div>
-            <label className="mb-2 block text-sm font-medium">
-              Rejection Reason (required when rejecting)
-            </label>
+          {customer.kycStatus === "VERIFIED" ? (
+            <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
+              <div className="flex items-center gap-2 text-sm font-semibold text-primary">
+                <ShieldCheck size={18} />
+                Customer KYC has already been verified.
+              </div>
 
-            <textarea
-              value={rejectionReason}
-              onChange={(event) => setRejectionReason(event.target.value)}
-              rows={2}
-              placeholder="Enter rejection reason..."
-              className="w-full rounded-lg border border-border bg-background p-3 text-sm outline-none focus:border-primary"
-            />
-          </div>
+              <p className="mt-2 text-sm text-muted-foreground">
+                This KYC verification is permanently completed. Further approval
+                or rejection is not allowed.
+              </p>
 
-          <div className="flex flex-wrap justify-end gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={Boolean(loadingKey)}
-              onClick={() => handleKycDecision("REJECTED")}
-              className="gap-2"
-            >
-              <ShieldX size={16} />
-              Reject KYC
-            </Button>
-
-            <Button
-              type="button"
-              disabled={Boolean(loadingKey)}
-              onClick={() => handleKycDecision("VERIFIED")}
-              className="gap-2"
-            >
-              {loadingKey === "overall-kyc" ? (
-                <Loader2 size={16} className="animate-spin" />
-              ) : (
-                <ShieldCheck size={16} />
+              {customer.kycRemarks && (
+                <p className="mt-3 text-sm text-foreground">
+                  <strong>Verification Remarks:</strong> {customer.kycRemarks}
+                </p>
               )}
-              Verify KYC
-            </Button>
-          </div>
+            </div>
+          ) : (
+            <>
+              <div>
+                <label className="mb-2 block text-sm font-medium">
+                  Verification Remarks
+                </label>
+
+                <textarea
+                  value={remarks}
+                  onChange={(event) => setRemarks(event.target.value)}
+                  rows={3}
+                  placeholder="Enter overall KYC remarks..."
+                  className="w-full rounded-lg border border-border bg-background p-3 text-sm outline-none focus:border-primary"
+                />
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm font-medium">
+                  Rejection Reason (required when rejecting)
+                </label>
+
+                <textarea
+                  value={rejectionReason}
+                  onChange={(event) => setRejectionReason(event.target.value)}
+                  rows={2}
+                  placeholder="Enter rejection reason..."
+                  className="w-full rounded-lg border border-border bg-background p-3 text-sm outline-none focus:border-primary"
+                />
+              </div>
+
+              <div className="flex flex-wrap justify-end gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={Boolean(loadingKey)}
+                  onClick={() => handleKycDecision("REJECTED")}
+                  className="gap-2"
+                >
+                  <ShieldX size={16} />
+                  Reject KYC
+                </Button>
+
+                <Button
+                  type="button"
+                  disabled={Boolean(loadingKey)}
+                  onClick={() => handleKycDecision("VERIFIED")}
+                  className="gap-2"
+                >
+                  {loadingKey === "overall-kyc" ? (
+                    <Loader2 size={16} className="animate-spin" />
+                  ) : (
+                    <ShieldCheck size={16} />
+                  )}
+                  Verify KYC
+                </Button>
+              </div>
+            </>
+          )}
         </section>
       </div>
     </Modal>
