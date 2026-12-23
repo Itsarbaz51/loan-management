@@ -51,6 +51,7 @@ const initialForm = {
   monthlyIncome: "0",
 
   loanProductId: "",
+  requestedAmount: "",
 
   panNumber: "",
   aadhaarReference: "",
@@ -192,6 +193,11 @@ function getInitialForm(data) {
     dateOfBirth: formatDate(data?.dateOfBirth),
 
     monthlyIncome: String(data?.monthlyIncome ?? 0),
+
+    requestedAmount:
+      data?.requestedAmount === null || data?.requestedAmount === undefined
+        ? ""
+        : String(data.requestedAmount),
 
     accountNumber: String(data?.accountNumber ?? ""),
 
@@ -349,6 +355,27 @@ export default function CustomerForm({
       newErrors.loanProductId = "Please select a loan product.";
     }
 
+    const selectedLoanProduct = loanProducts.find(
+      (product) => (product._id || product.id) === form.loanProductId,
+    );
+
+    const requestedAmount = Number(form.requestedAmount);
+
+    if (
+      form.requestedAmount === "" ||
+      !Number.isFinite(requestedAmount) ||
+      requestedAmount <= 0
+    ) {
+      newErrors.requestedAmount = "Enter a valid requested amount.";
+    } else if (selectedLoanProduct) {
+      const minimumAmount = Number(selectedLoanProduct.minLoanAmount);
+      const maximumAmount = Number(selectedLoanProduct.maxLoanAmount);
+
+      if (requestedAmount < minimumAmount || requestedAmount > maximumAmount) {
+        newErrors.requestedAmount = `Requested amount must be between ₹${minimumAmount.toLocaleString("en-IN")} and ₹${maximumAmount.toLocaleString("en-IN")}.`;
+      }
+    }
+
     if (!/^\+?[0-9]{10,15}$/.test(form.phone.trim())) {
       newErrors.phone = "Enter a valid mobile number.";
     }
@@ -469,6 +496,7 @@ export default function CustomerForm({
       monthlyIncome: Number(form.monthlyIncome || 0),
 
       loanProductId: form.loanProductId,
+      requestedAmount: Number(form.requestedAmount),
 
       dateOfBirth: form.dateOfBirth || null,
       gender: form.gender || null,
@@ -524,6 +552,16 @@ export default function CustomerForm({
       value: form.loanProductId,
     });
   }
+
+  const selectedLoanProduct =
+    loanProducts.find(
+      (product) => (product._id || product.id) === form.loanProductId,
+    ) ||
+    (typeof initialData?.loanProductId === "object" &&
+    (initialData.loanProductId?._id || initialData.loanProductId?.id) ===
+      form.loanProductId
+      ? initialData.loanProductId
+      : null);
 
   // ==========================================
   // COMMON INPUT PROPS
@@ -665,9 +703,9 @@ export default function CustomerForm({
         <Section
           icon={Wallet}
           title="Loan Information"
-          description="Select the loan product the customer wants to apply for."
+          description="Select the loan product and enter the amount the customer wants to apply for."
         >
-          <div className="col-span-full min-w-0">
+          <div className="min-w-0">
             <FormSelect
               name="loanProductId"
               label="Loan Product *"
@@ -695,6 +733,33 @@ export default function CustomerForm({
               <p className="mt-2 text-sm text-muted-foreground">
                 No active loan products available. Please create or activate a
                 loan product first.
+              </p>
+            )}
+          </div>
+
+          <div className="min-w-0">
+            <FormInput
+              {...fieldProps}
+              name="requestedAmount"
+              label="Requested Amount (₹) *"
+              type="number"
+              min={selectedLoanProduct?.minLoanAmount}
+              max={selectedLoanProduct?.maxLoanAmount}
+              step="1"
+              placeholder="Enter requested amount"
+              required
+            />
+
+            {selectedLoanProduct && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                Allowed range: ₹
+                {Number(selectedLoanProduct.minLoanAmount).toLocaleString(
+                  "en-IN",
+                )}{" "}
+                to ₹
+                {Number(selectedLoanProduct.maxLoanAmount).toLocaleString(
+                  "en-IN",
+                )}
               </p>
             )}
           </div>

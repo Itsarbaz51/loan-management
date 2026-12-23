@@ -55,13 +55,27 @@ const validateLoanProduct = async (loanProductId) => {
   const loanProduct = await LoanProduct.findOne({
     _id: loanProductId,
     isActive: true,
-  }).select('_id productName productCode loanType');
+  }).select('_id productName productCode loanType minLoanAmount maxLoanAmount');
 
   if (!loanProduct) {
     throw ApiError.badRequest('Selected loan product is invalid or inactive');
   }
 
   return loanProduct;
+};
+
+const validateRequestedAmount = (requestedAmount, loanProduct) => {
+  const amount = Number(requestedAmount);
+
+  if (
+    !Number.isFinite(amount) ||
+    amount < loanProduct.minLoanAmount ||
+    amount > loanProduct.maxLoanAmount
+  ) {
+    throw ApiError.badRequest(
+      `Requested amount must be between ₹${loanProduct.minLoanAmount.toLocaleString('en-IN')} and ₹${loanProduct.maxLoanAmount.toLocaleString('en-IN')}.`,
+    );
+  }
 };
 
 // ============================================
@@ -111,7 +125,9 @@ const prepareCustomerResponse = (customer) => {
 // ============================================
 
 export const createCustomer = async (data, files, employeeId) => {
-  await validateLoanProduct(data.loanProductId);
+  const loanProduct = await validateLoanProduct(data.loanProductId);
+
+  validateRequestedAmount(data.requestedAmount, loanProduct);
 
   const customerId = await generateCustomerId();
 
@@ -199,7 +215,10 @@ export const getCustomerById = async (customerId) => {
     isDeleted: false,
   })
     .select('-accountNumberEncrypted')
-    .populate('loanProductId', 'productName productCode loanType')
+    .populate(
+      'loanProductId',
+      'productName productCode loanType minLoanAmount maxLoanAmount',
+    )
     .populate('createdBy', 'name email')
     .populate('updatedBy', 'name email')
     .lean();
@@ -218,8 +237,15 @@ export const getCustomerById = async (customerId) => {
 export const editCustomer = async (customerId, data, files, employeeId) => {
   const customer = await findCustomer(customerId);
 
-  if (data.loanProductId) {
-    await validateLoanProduct(data.loanProductId);
+  if (data.loanProductId || data.requestedAmount !== undefined) {
+    const loanProduct = await validateLoanProduct(
+      data.loanProductId || customer.loanProductId,
+    );
+
+    validateRequestedAmount(
+      data.requestedAmount ?? customer.requestedAmount,
+      loanProduct,
+    );
   }
 
   const cleanData = prepareCustomerData(data);

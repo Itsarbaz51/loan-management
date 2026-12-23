@@ -101,6 +101,8 @@ const customerFields = {
 
   loanProductId: objectIdSchema,
 
+  requestedAmount: z.coerce.number().positive(),
+
   panNumber: z
     .string()
     .trim()

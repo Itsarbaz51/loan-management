@@ -89,6 +89,12 @@ const customerSchema = new mongoose.Schema(
       required: true,
     },
 
+    requestedAmount: {
+      type: Number,
+      min: 1,
+      default: null,
+    },
+
     // ========================================
     // PERSONAL INFORMATION
     // ========================================
