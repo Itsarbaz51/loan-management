@@ -1,39 +1,29 @@
 "use client";
 
 import { useMemo } from "react";
-import { Mail, Phone, Pencil, Power } from "lucide-react";
+import { Mail, Phone, Pencil, Power, ShieldCheck } from "lucide-react";
 
-// Table Core Components
 import TableShell from "./core/TableShell";
 import RowActions from "./core/RowActions";
-
-// Existing UI Components
 import Avatar from "../ui/Avatar";
 
-// Employee Helpers
-const getName = (employee) =>
-  employee.name || employee.fullName || "Unknown";
+const getName = (employee) => employee.name || employee.fullName || "Unknown";
 
 const getRole = (employee) =>
   typeof employee.role === "object"
     ? employee.role?.name || "Unassigned"
     : employee.role || "Unassigned";
 
-const getPhone = (employee) =>
-  employee.phone || employee.mobile || "—";
+const getPhone = (employee) => employee.phone || employee.mobile || "—";
 
 const getStatus = (employee) => {
   if (typeof employee.isActive === "boolean") {
     return employee.isActive ? "active" : "inactive";
   }
 
-  const status = String(
-    employee.status || "unknown"
-  ).toLowerCase();
+  const status = String(employee.status || "unknown").toLowerCase();
 
-  return ["active", "inactive"].includes(status)
-    ? status
-    : "unknown";
+  return ["active", "inactive"].includes(status) ? status : "unknown";
 };
 
 export default function EmployeesTable({
@@ -42,22 +32,20 @@ export default function EmployeesTable({
   error = null,
   onRefresh,
   onEdit,
+  onAssignPermissions,
   onToggleStatus,
+  updatingId = null,
   pageSize = 10,
 }) {
-  // Dynamic Role Options
   const roleOptions = useMemo(
     () =>
-      [...new Set(employees.map(getRole))]
-        .sort()
-        .map((role) => ({
-          label: role,
-          value: role,
-        })),
-    [employees]
+      [...new Set(employees.map(getRole))].sort().map((role) => ({
+        label: role,
+        value: role,
+      })),
+    [employees],
   );
 
-  // Filter Configuration
   const filters = useMemo(
     () => [
       {
@@ -65,8 +53,7 @@ export default function EmployeesTable({
         placeholder: "All Roles",
         options: roleOptions,
         showIcon: true,
-        match: (employee, value) =>
-          getRole(employee) === value,
+        match: (employee, value) => getRole(employee) === value,
       },
       {
         key: "status",
@@ -76,17 +63,14 @@ export default function EmployeesTable({
           { label: "Active", value: "active" },
           { label: "Inactive", value: "inactive" },
         ],
-        match: (employee, value) =>
-          getStatus(employee) === value,
+        match: (employee, value) => getStatus(employee) === value,
       },
     ],
-    [roleOptions]
+    [roleOptions],
   );
 
-  // Table Columns
   const columns = useMemo(
     () => [
-      // Employee Name & Email
       {
         key: "name",
         header: "Employee",
@@ -115,16 +99,13 @@ export default function EmployeesTable({
         ),
       },
 
-      // Employee ID
       {
         key: "employeeId",
         header: "Employee ID",
         sortable: true,
-        cellClassName:
-          "whitespace-nowrap text-xs text-muted-foreground",
+        cellClassName: "whitespace-nowrap text-xs text-muted-foreground",
       },
 
-      // Contact Number
       {
         key: "phone",
         header: "Contact",
@@ -139,7 +120,6 @@ export default function EmployeesTable({
         ),
       },
 
-      // Employee Role
       {
         key: "role",
         header: "Role",
@@ -153,7 +133,6 @@ export default function EmployeesTable({
         ),
       },
 
-      // Employee Status
       {
         key: "status",
         header: "Status",
@@ -191,7 +170,6 @@ export default function EmployeesTable({
         },
       },
 
-      // Row Actions
       {
         key: "actions",
         header: "Actions",
@@ -209,20 +187,26 @@ export default function EmployeesTable({
                 onClick: onEdit,
               },
               {
+                key: "assign-permissions",
+                label: "Assign Permissions",
+                icon: ShieldCheck,
+                hidden: () => !onAssignPermissions,
+                onClick: onAssignPermissions,
+              },
+              {
                 key: "toggle-status",
                 label:
-                  getStatus(employee) === "active"
-                    ? "Deactivate"
-                    : "Activate",
+                  getStatus(employee) === "active" ? "Deactivate" : "Activate",
 
                 icon: Power,
-                destructive:
-                  getStatus(employee) === "active",
+
+                destructive: getStatus(employee) === "active",
 
                 hidden: () => !onToggleStatus,
 
                 disabled: (row) =>
-                  getStatus(row) === "unknown",
+                  getStatus(row) === "unknown" ||
+                  updatingId === (row._id || row.id),
 
                 onClick: onToggleStatus,
               },
@@ -231,7 +215,7 @@ export default function EmployeesTable({
         ),
       },
     ],
-    [onEdit, onToggleStatus]
+    [onEdit, onAssignPermissions, onToggleStatus, updatingId],
   );
 
   return (
@@ -246,18 +230,8 @@ export default function EmployeesTable({
       onRefresh={onRefresh}
       initialPageSize={pageSize}
       itemLabel="employees"
-      rowKey={(employee) =>
-        employee._id ||
-        employee.id ||
-        employee.employeeId
-      }
-      searchKeys={[
-        getName,
-        "email",
-        "phone",
-        "mobile",
-        "employeeId",
-      ]}
+      rowKey={(employee) => employee._id || employee.id || employee.employeeId}
+      searchKeys={[getName, "email", "phone", "mobile", "employeeId"]}
       searchPlaceholder="Search name, email, phone or employee ID..."
     />
   );

@@ -34,9 +34,7 @@ const createError = (result, status) => {
   const data = getData(result);
 
   const error = new Error(
-    data?.message ||
-      result?.message ||
-      "API request failed"
+    data?.message || result?.message || "API request failed",
   );
 
   error.status = status;
@@ -66,6 +64,16 @@ const expireSession = () => {
 };
 
 // ============================================
+// NOTIFY PERMISSION CHANGE
+// ============================================
+
+const notifyPermissionChange = () => {
+  if (typeof window === "undefined") return;
+
+  window.dispatchEvent(new CustomEvent("auth:permissions-changed"));
+};
+
+// ============================================
 // MAIN API FUNCTION
 // ============================================
 
@@ -77,6 +85,7 @@ export const api = async (endpoint, options = {}) => {
   const headers = new Headers(options.headers || {});
 
   // Set content type for JSON requests
+
   if (
     options.body &&
     !(options.body instanceof FormData) &&
@@ -91,9 +100,7 @@ export const api = async (endpoint, options = {}) => {
 
   const baseURL = API_URL.replace(/\/+$/, "");
 
-  const path = endpoint.startsWith("/")
-    ? endpoint
-    : `/${endpoint}`;
+  const path = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
 
   let response;
 
@@ -107,10 +114,8 @@ export const api = async (endpoint, options = {}) => {
 
       headers,
 
-      // Automatically send and receive cookies
       credentials: "include",
 
-      // Prevent cached authenticated responses
       cache: "no-store",
     });
   } catch (error) {
@@ -118,10 +123,9 @@ export const api = async (endpoint, options = {}) => {
       throw error;
     }
 
-    throw new Error(
-      "Unable to connect to server. Please try again.",
-      { cause: error }
-    );
+    throw new Error("Unable to connect to server. Please try again.", {
+      cause: error,
+    });
   }
 
   // ==========================================
@@ -135,17 +139,18 @@ export const api = async (endpoint, options = {}) => {
   // ==========================================
 
   if (!response.ok) {
-    const error = createError(
-      result,
-      response.status
-    );
+    const error = createError(result, response.status);
 
-    // Redirect expired protected sessions
-    if (
-      response.status === 401 &&
-      !isAuthEndpoint(path)
-    ) {
+    // Expired authentication session
+
+    if (response.status === 401 && !isAuthEndpoint(path)) {
       expireSession();
+    }
+
+    // Permission denied
+
+    if (response.status === 403 && !isAuthEndpoint(path)) {
+      notifyPermissionChange();
     }
 
     throw error;

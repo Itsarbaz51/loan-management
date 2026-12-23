@@ -1,25 +1,79 @@
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
+import mongoose from 'mongoose';
 
 import Employee from '../Model/employee.model.js';
-import { getRolePermissions, ROLES } from '../config/roles.js';
+
+import {
+  getRolePermissions,
+  getAllPermissions,
+  getEmployeePermissions,
+  isValidPermission,
+  ROLES,
+} from '../config/roles.js';
+
+// ==========================================
+// HELPERS
+// ==========================================
+
+const createError = (message, statusCode) => {
+  return Object.assign(new Error(message), {
+    statusCode,
+  });
+};
+
+const validateEmployeeId = (employeeId) => {
+  if (!mongoose.isValidObjectId(employeeId)) {
+    throw createError('Invalid employee ID', 400);
+  }
+};
+
+const formatEmployee = (employee) => {
+  return {
+    id: employee._id,
+    employeeId: employee.employeeId,
+    name: employee.name,
+    email: employee.email,
+    phone: employee.phone,
+    role: employee.role,
+    permissions: getEmployeePermissions(employee),
+    isActive: employee.isActive,
+  };
+};
+
+const findManageableEmployee = async (employeeId) => {
+  validateEmployeeId(employeeId);
+
+  const employee = await Employee.findById(employeeId);
+
+  if (!employee) {
+    throw createError('Employee not found', 404);
+  }
+
+  if (employee.role === ROLES.ADMIN) {
+    throw createError('Admin cannot be updated through employee API', 403);
+  }
+
+  return employee;
+};
+
+// ==========================================
+// CREATE EMPLOYEE
+// ==========================================
 
 export const createEmployee = async (data, adminId) => {
   const email = data.email.toLowerCase();
 
-  const existingEmployee = await Employee.findOne({ email });
+  const existingEmployee = await Employee.findOne({
+    email,
+  });
 
   if (existingEmployee) {
-    throw Object.assign(new Error('Employee email already exists'), {
-      statusCode: 409,
-    });
+    throw createError('Employee email already exists', 409);
   }
 
   if (data.role === ROLES.ADMIN) {
-    throw Object.assign(
-      new Error('Admin cannot be created through employee API'),
-      { statusCode: 403 },
-    );
+    throw createError('Admin cannot be created through employee API', 403);
   }
 
   const password = await bcrypt.hash(data.password, 12);
@@ -37,51 +91,43 @@ export const createEmployee = async (data, adminId) => {
     phone: data.phone,
     password,
     role: data.role,
+
+    // Use default role permissions initially
+    permissions: null,
+
     createdBy: adminId,
   });
 
-  return {
-    id: employee._id,
-    employeeId: employee.employeeId,
-    name: employee.name,
-    email: employee.email,
-    phone: employee.phone,
-    role: employee.role,
-    permissions: getRolePermissions(employee.role),
-    isActive: employee.isActive,
-  };
+  return formatEmployee(employee);
 };
 
+// ==========================================
+// GET EMPLOYEES
+// ==========================================
+
 export const getEmployees = async () => {
-  return Employee.find({
+  const employees = await Employee.find({
     role: { $ne: ROLES.ADMIN },
   })
     .select('-password -refreshTokenEncrypted')
     .sort({ createdAt: -1 })
     .lean();
+
+  return employees.map((employee) => ({
+    ...employee,
+    permissions: getEmployeePermissions(employee),
+  }));
 };
 
+// ==========================================
+// EDIT EMPLOYEE
+// ==========================================
+
 export const editEmployee = async (employeeId, data) => {
-  const employee = await Employee.findById(employeeId);
-
-  if (!employee) {
-    throw Object.assign(new Error('Employee not found'), {
-      statusCode: 404,
-    });
-  }
-
-  if (employee.role === ROLES.ADMIN) {
-    throw Object.assign(
-      new Error('Admin cannot be updated through employee API'),
-      { statusCode: 403 },
-    );
-  }
+  const employee = await findManageableEmployee(employeeId);
 
   if (data.role === ROLES.ADMIN) {
-    throw Object.assign(
-      new Error('Employee cannot be assigned the Admin role'),
-      { statusCode: 403 },
-    );
+    throw createError('Employee cannot be assigned the Admin role', 403);
   }
 
   if (data.email) {
@@ -91,9 +137,7 @@ export const editEmployee = async (employeeId, data) => {
     });
 
     if (existingEmployee) {
-      throw Object.assign(new Error('Email is already in use'), {
-        statusCode: 409,
-      });
+      throw createError('Email is already in use', 409);
     }
 
     employee.email = data.email.toLowerCase();
@@ -107,8 +151,11 @@ export const editEmployee = async (employeeId, data) => {
     employee.phone = data.phone;
   }
 
-  if (data.role !== undefined) {
+  // Reset custom permissions only if role changes
+
+  if (data.role !== undefined && data.role !== employee.role) {
     employee.role = data.role;
+    employee.permissions = null;
   }
 
   if (data.password) {
@@ -121,14 +168,102 @@ export const editEmployee = async (employeeId, data) => {
 
   await employee.save();
 
+  return formatEmployee(employee);
+};
+
+// ==========================================
+// GET ALL AVAILABLE PERMISSIONS
+// ==========================================
+
+export const getAvailablePermissions = async () => {
+  return getAllPermissions();
+};
+
+// ==========================================
+// GET EMPLOYEE ASSIGNED PERMISSIONS
+// ==========================================
+
+export const getAssignedPermissions = async (employeeId) => {
+  const employee = await findManageableEmployee(employeeId);
+
+  // Return configured permissions even if inactive.
+  // Inactive employees still cannot access APIs.
+
+  const permissions = getEmployeePermissions({
+    role: employee.role,
+    permissions: employee.permissions,
+    isActive: true,
+  });
+
   return {
-    id: employee._id,
-    employeeId: employee.employeeId,
+    employeeId: employee._id,
     name: employee.name,
-    email: employee.email,
-    phone: employee.phone,
+    role: employee.role,
+
+    permissions,
+
+    defaultPermissions: getRolePermissions(employee.role),
+
+    isCustom: Array.isArray(employee.permissions),
+  };
+};
+
+// ==========================================
+// UPDATE EMPLOYEE PERMISSIONS
+// ==========================================
+
+export const updateEmployeePermissions = async (employeeId, permissions) => {
+  const employee = await findManageableEmployee(employeeId);
+
+  if (!Array.isArray(permissions)) {
+    throw createError('Permissions must be an array', 400);
+  }
+
+  const uniquePermissions = [...new Set(permissions)];
+
+  const invalidPermissions = uniquePermissions.filter(
+    (permission) => !isValidPermission(permission),
+  );
+
+  if (invalidPermissions.length > 0) {
+    throw createError(
+      `Invalid permissions: ${invalidPermissions.join(', ')}`,
+      400,
+    );
+  }
+
+  // Replace the entire custom permission list.
+  // Unchecked permissions are revoked.
+
+  employee.permissions = uniquePermissions;
+
+  await employee.save();
+
+  return {
+    employeeId: employee._id,
+    name: employee.name,
+    role: employee.role,
+    permissions: employee.permissions,
+    isCustom: true,
+  };
+};
+
+// ==========================================
+// RESET TO DEFAULT ROLE PERMISSIONS
+// ==========================================
+
+export const resetEmployeePermissions = async (employeeId) => {
+  const employee = await findManageableEmployee(employeeId);
+
+  employee.permissions = null;
+
+  await employee.save();
+
+  return {
+    employeeId: employee._id,
+    name: employee.name,
     role: employee.role,
     permissions: getRolePermissions(employee.role),
-    isActive: employee.isActive,
+    isCustom: false,
   };
 };

@@ -3,8 +3,14 @@
 import { useEffect, useCallback, useSyncExternalStore } from "react";
 
 import { useRouter } from "next/navigation";
-
 import { api } from "@/lib/api";
+
+// ============================================
+// CONFIGURATION
+// ============================================
+
+const PROFILE_REFRESH_INTERVAL = 30000;
+const EMPTY_PERMISSIONS = [];
 
 // ============================================
 // INITIAL AUTH STATE
@@ -28,6 +34,8 @@ let initialized = false;
 let profilePromise = null;
 let authVersion = 0;
 
+let syncTimer = null;
+
 const listeners = new Set();
 
 // ============================================
@@ -42,26 +50,6 @@ const setAuthState = (updates) => {
 
   listeners.forEach((listener) => listener());
 };
-
-// ============================================
-// SUBSCRIBE TO AUTH STATE
-// ============================================
-
-const subscribe = (listener) => {
-  listeners.add(listener);
-
-  return () => {
-    listeners.delete(listener);
-  };
-};
-
-// ============================================
-// GET AUTH SNAPSHOT
-// ============================================
-
-const getSnapshot = () => authState;
-
-const getServerSnapshot = () => initialState;
 
 // ============================================
 // RESPONSE HELPERS
@@ -83,7 +71,7 @@ const isAuthBusy = () => {
 // GET LOGGED-IN EMPLOYEE PROFILE
 // ============================================
 
-const getProfile = async () => {
+const getProfile = async ({ silent = false } = {}) => {
   if (isAuthBusy()) {
     return {
       success: false,
@@ -92,16 +80,19 @@ const getProfile = async () => {
   }
 
   // Prevent duplicate profile requests
+
   if (profilePromise) {
     return profilePromise;
   }
 
   const currentVersion = authVersion;
 
-  setAuthState({
-    isLoading: true,
-    error: null,
-  });
+  if (!silent) {
+    setAuthState({
+      isLoading: true,
+      error: null,
+    });
+  }
 
   const request = (async () => {
     try {
@@ -116,6 +107,7 @@ const getProfile = async () => {
       }
 
       // Ignore outdated responses
+
       if (currentVersion !== authVersion) {
         return {
           success: false,
@@ -138,10 +130,20 @@ const getProfile = async () => {
       if (currentVersion === authVersion) {
         const unauthorized = [401, 403].includes(error.status);
 
-        setAuthState({
-          user: null,
-          error: unauthorized ? null : message,
-        });
+        if (unauthorized) {
+          setAuthState({
+            user: null,
+            error: null,
+          });
+        } else if (!silent) {
+          setAuthState({
+            user: null,
+            error: message,
+          });
+        }
+
+        // Background network errors should not
+        // unnecessarily log out the employee.
       }
 
       return {
@@ -152,9 +154,11 @@ const getProfile = async () => {
       if (currentVersion === authVersion) {
         initialized = true;
 
-        setAuthState({
-          isLoading: false,
-        });
+        if (authState.isLoading) {
+          setAuthState({
+            isLoading: false,
+          });
+        }
       }
     }
   })();
@@ -171,6 +175,83 @@ const getProfile = async () => {
 };
 
 // ============================================
+// BACKGROUND PERMISSION SYNCHRONIZATION
+// ============================================
+
+const syncProfile = () => {
+  if (
+    typeof window === "undefined" ||
+    !initialized ||
+    !authState.user ||
+    isAuthBusy() ||
+    document.visibilityState !== "visible"
+  ) {
+    return;
+  }
+
+  getProfile({
+    silent: true,
+  });
+};
+
+const startProfileSync = () => {
+  if (typeof window === "undefined" || syncTimer !== null) {
+    return;
+  }
+
+  syncTimer = window.setInterval(syncProfile, PROFILE_REFRESH_INTERVAL);
+
+  window.addEventListener("focus", syncProfile);
+
+  window.addEventListener("auth:permissions-changed", syncProfile);
+
+  document.addEventListener("visibilitychange", syncProfile);
+};
+
+const stopProfileSync = () => {
+  if (typeof window === "undefined") return;
+
+  if (syncTimer !== null) {
+    window.clearInterval(syncTimer);
+    syncTimer = null;
+  }
+
+  window.removeEventListener("focus", syncProfile);
+
+  window.removeEventListener("auth:permissions-changed", syncProfile);
+
+  document.removeEventListener("visibilitychange", syncProfile);
+};
+
+// ============================================
+// SUBSCRIBE TO AUTH STATE
+// ============================================
+
+const subscribe = (listener) => {
+  listeners.add(listener);
+
+  if (listeners.size === 1) {
+    startProfileSync();
+  }
+
+  return () => {
+    listeners.delete(listener);
+
+    if (listeners.size === 0) {
+      stopProfileSync();
+    }
+  };
+};
+
+// ============================================
+// GET AUTH SNAPSHOT
+// ============================================
+
+const getSnapshot = () => authState;
+
+const getServerSnapshot = () => initialState;
+
+// ============================================
 // LOGIN
 // ============================================
 
@@ -182,7 +263,6 @@ const login = async (credentials) => {
     };
   }
 
-  // Invalidate old profile requests
   authVersion++;
   profilePromise = null;
 
@@ -218,6 +298,7 @@ const login = async (credentials) => {
     }
 
     // Verify cookie-based login session
+
     const profileResponse = await api("/auth/me", {
       method: "GET",
     });
@@ -273,7 +354,6 @@ const logoutUser = async () => {
     };
   }
 
-  // Invalidate old profile requests
   authVersion++;
   profilePromise = null;
 
@@ -290,7 +370,6 @@ const logoutUser = async () => {
 
     const data = getData(response);
 
-    // Backend clears HttpOnly cookie
     initialized = true;
 
     setAuthState({
@@ -327,6 +406,16 @@ const logoutUser = async () => {
 const clearError = () => {
   setAuthState({
     error: null,
+  });
+};
+
+// ============================================
+// MANUAL PERMISSION REFRESH
+// ============================================
+
+const refreshPermissions = () => {
+  return getProfile({
+    silent: true,
   });
 };
 
@@ -371,7 +460,9 @@ export const useAuth = () => {
 
   const role = user?.role ?? null;
 
-  const permissions = Array.isArray(user?.permissions) ? user.permissions : [];
+  const permissions = Array.isArray(user?.permissions)
+    ? user.permissions
+    : EMPTY_PERMISSIONS;
 
   // ==========================================
   // ROLE VALIDATION
@@ -411,27 +502,33 @@ export const useAuth = () => {
 
   return {
     // Employee details
+
     user,
     role,
     permissions,
     employeeId: user?.employeeId ?? null,
 
     // Authentication status
+
     isAuthenticated: Boolean(user),
     isLoading: state.isLoading,
     isLoggingIn: state.isLoggingIn,
     isLoggingOut: state.isLoggingOut,
 
     // Error handling
+
     error: state.error,
     clearError,
 
     // Authentication methods
+
     login,
     logout,
     getProfile,
+    refreshPermissions,
 
     // Authorization methods
+
     hasRole,
     hasAnyRole,
     hasPermission,

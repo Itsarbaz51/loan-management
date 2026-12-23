@@ -1,311 +1,400 @@
-'use client';
+"use client";
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback } from "react";
 
 import {
-	Users,
-	UserPlus,
-	BriefcaseBusiness,
-	UserCheck,
-	UserX,
-} from 'lucide-react';
+  Users,
+  UserPlus,
+  BriefcaseBusiness,
+  UserCheck,
+  UserX,
+} from "lucide-react";
 
-// API
-import { api } from '@/lib/api';
+import { api } from "@/lib/api";
+import { useAuth } from "@/hook/useAuth";
 
-// UI Components
-import Card from '@/components/ui/Card';
-import Button from '@/components/ui/Button';
-import Alert from '@/components/ui/Alert';
+import Card from "@/components/ui/Card";
+import Button from "@/components/ui/Button";
+import Alert from "@/components/ui/Alert";
+import PageTitle from "@/components/ui/PageTitle";
 
-// Model Component
-import EmployeeModel from '@/components/model/EmployeeModel';
+import EmployeeModel from "@/components/model/EmployeeModel";
+import AssignPermissionModel from "@/components/model/AssignPermissionModel";
 
-// Table Component
-import EmployeesTable from '@/components/tables/EmployeesTable';
-import PageTitle from '@/components/ui/PageTitle';
+import EmployeesTable from "@/components/tables/EmployeesTable";
 
 const PAGE_SIZE = 8;
 
 export default function EmployeesPage() {
-	// ==========================================
-	// STATES
-	// ==========================================
+  // ==========================================
+  // AUTHENTICATION & PERMISSIONS
+  // ==========================================
 
-	const [employees, setEmployees] = useState([]);
-	const [loading, setLoading] = useState(true);
-	const [error, setError] = useState('');
+  const { hasRole, hasPermission } = useAuth();
 
-	const [modalOpen, setModalOpen] = useState(false);
+  const isAdmin = hasRole("ADMIN");
 
-	const [selectedEmployee, setSelectedEmployee] = useState(null);
+  const canViewEmployees = hasPermission("users:read");
 
-	const [updatingId, setUpdatingId] = useState(null);
+  const canCreateEmployee = isAdmin && hasPermission("users:create");
 
-	// ==========================================
-	// FETCH EMPLOYEES
-	// ==========================================
+  const canEditEmployee = isAdmin && hasPermission("users:update");
 
-	const loadEmployees = useCallback(async () => {
-		try {
-			setLoading(true);
-			setError('');
+  const canToggleStatus = isAdmin && hasPermission("users:update");
 
-			const result = await api('/employees');
+  const canAssignPermissions = isAdmin && hasPermission("roles:manage");
 
-			setEmployees(Array.isArray(result.data) ? result.data : []);
-		} catch (err) {
-			setError(err?.message || 'Unable to load employees.');
-		} finally {
-			setLoading(false);
-		}
-	}, []);
+  // ==========================================
+  // STATES
+  // ==========================================
 
-	useEffect(() => {
-		loadEmployees();
-	}, [loadEmployees]);
+  const [employees, setEmployees] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-	// ==========================================
-	// EMPLOYEE STATISTICS
-	// ==========================================
+  const [modalOpen, setModalOpen] = useState(false);
 
-	const activeEmployees = employees.filter(
-		(employee) => employee.isActive,
-	).length;
+  const [selectedEmployee, setSelectedEmployee] = useState(null);
 
-	const inactiveEmployees = employees.length - activeEmployees;
+  const [permissionModalOpen, setPermissionModalOpen] = useState(false);
 
-	const uniqueRoles = new Set(
-		employees
-			.map((employee) =>
-				typeof employee.role === 'object' ? employee.role?.name : employee.role,
-			)
-			.filter(Boolean),
-	).size;
+  const [permissionEmployee, setPermissionEmployee] = useState(null);
 
-	// ==========================================
-	// SUMMARY CARDS
-	// ==========================================
+  const [updatingId, setUpdatingId] = useState(null);
 
-	const summaryCards = [
-		{
-			title: 'Total Employees',
-			value: employees.length,
-			icon: Users,
-			color: 'bg-primary/10 text-primary',
-		},
-		{
-			title: 'Active Employees',
-			value: activeEmployees,
-			icon: UserCheck,
-			color: 'bg-primary/10 text-primary',
-		},
-		{
-			title: 'Inactive Employees',
-			value: inactiveEmployees,
-			icon: UserX,
-			color: 'bg-destructive/10 text-destructive',
-		},
-		{
-			title: 'Employee Roles',
-			value: uniqueRoles,
-			icon: BriefcaseBusiness,
-			color: 'bg-secondary text-secondary-foreground',
-		},
-	];
+  // ==========================================
+  // FETCH EMPLOYEES
+  // ==========================================
 
-	// ==========================================
-	// OPEN ADD EMPLOYEE MODEL
-	// ==========================================
+  const loadEmployees = useCallback(async () => {
+    if (!canViewEmployees) {
+      setEmployees([]);
+      setLoading(false);
+      return;
+    }
 
-	const openAddModal = () => {
-		setSelectedEmployee(null);
-		setModalOpen(true);
-	};
+    try {
+      setLoading(true);
+      setError("");
 
-	// ==========================================
-	// OPEN EDIT EMPLOYEE MODEL
-	// ==========================================
+      const result = await api("/employees");
 
-	const openEditModal = (employee) => {
-		setSelectedEmployee(employee);
-		setModalOpen(true);
-	};
+      setEmployees(Array.isArray(result.data) ? result.data : []);
+    } catch (err) {
+      setError(err?.message || "Unable to load employees.");
+    } finally {
+      setLoading(false);
+    }
+  }, [canViewEmployees]);
 
-	// ==========================================
-	// CLOSE EMPLOYEE MODEL
-	// ==========================================
+  useEffect(() => {
+    loadEmployees();
+  }, [loadEmployees]);
 
-	const closeModal = () => {
-		setModalOpen(false);
-		setSelectedEmployee(null);
-	};
+  // ==========================================
+  // EMPLOYEE STATISTICS
+  // ==========================================
 
-	// ==========================================
-	// ACTIVATE / DEACTIVATE EMPLOYEE
-	// ==========================================
+  const activeEmployees = employees.filter(
+    (employee) => employee.isActive,
+  ).length;
 
-	const handleStatusChange = async (employee) => {
-		if (updatingId !== null) return;
+  const inactiveEmployees = employees.length - activeEmployees;
 
-		const employeeId = employee._id || employee.id;
+  const uniqueRoles = new Set(
+    employees
+      .map((employee) =>
+        typeof employee.role === "object" ? employee.role?.name : employee.role,
+      )
+      .filter(Boolean),
+  ).size;
 
-		if (!employeeId) {
-			setError('Employee ID is missing.');
-			return;
-		}
+  // ==========================================
+  // SUMMARY CARDS
+  // ==========================================
 
-		const action = employee.isActive ? 'deactivate' : 'activate';
+  const summaryCards = [
+    {
+      title: "Total Employees",
+      value: employees.length,
+      icon: Users,
+      color: "bg-primary/10 text-primary",
+    },
+    {
+      title: "Active Employees",
+      value: activeEmployees,
+      icon: UserCheck,
+      color: "bg-primary/10 text-primary",
+    },
+    {
+      title: "Inactive Employees",
+      value: inactiveEmployees,
+      icon: UserX,
+      color: "bg-destructive/10 text-destructive",
+    },
+    {
+      title: "Employee Roles",
+      value: uniqueRoles,
+      icon: BriefcaseBusiness,
+      color: "bg-secondary text-secondary-foreground",
+    },
+  ];
 
-		const confirmed = window.confirm(
-			`Are you sure you want to ${action} ${employee.name}?`,
-		);
+  // ==========================================
+  // ADD EMPLOYEE
+  // ==========================================
 
-		if (!confirmed) return;
+  const openAddModal = () => {
+    if (!canCreateEmployee) return;
 
-		try {
-			setUpdatingId(employeeId);
-			setError('');
+    setSelectedEmployee(null);
+    setModalOpen(true);
+  };
 
-			await api(`/employees/${employeeId}`, {
-				method: 'PATCH',
-				body: JSON.stringify({
-					isActive: !employee.isActive,
-				}),
-			});
+  // ==========================================
+  // EDIT EMPLOYEE
+  // ==========================================
 
-			await loadEmployees();
-		} catch (err) {
-			setError(err?.message || 'Unable to update employee status.');
-		} finally {
-			setUpdatingId(null);
-		}
-	};
+  const openEditModal = (employee) => {
+    if (!canEditEmployee) return;
 
-	// ==========================================
-	// PAGE UI
-	// ==========================================
+    setSelectedEmployee(employee);
+    setModalOpen(true);
+  };
 
-	return (
-		<>
-			<div className="space-y-7 pb-8 text-foreground">
-				{/* ================================== */}
-				{/* PAGE HEADER */}
-				{/* ================================== */}
+  // ==========================================
+  // CLOSE EMPLOYEE MODAL
+  // ==========================================
 
-				<section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-					<div>
-						{/* BREADCRUMB */}
+  const closeModal = () => {
+    setModalOpen(false);
+    setSelectedEmployee(null);
+  };
 
-						{/* <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
-							<span>Management</span>
+  // ==========================================
+  // ASSIGN PERMISSIONS
+  // ==========================================
 
-							<span>/</span>
+  const openPermissionModal = (employee) => {
+    if (!canAssignPermissions) return;
 
-							<span className="font-semibold text-primary">Employees</span>
-						</div> */}
+    setPermissionEmployee(employee);
+    setPermissionModalOpen(true);
+  };
 
-						{/* PAGE TITLE */}
+  // ==========================================
+  // CLOSE PERMISSION MODAL
+  // ==========================================
 
-						<PageTitle
-							title="Employee Management"
-							description="Manage your workforce, employee accounts and access roles."
-						/>
-					</div>
+  const closePermissionModal = () => {
+    setPermissionModalOpen(false);
+    setPermissionEmployee(null);
+  };
 
-					{/* ADD EMPLOYEE BUTTON */}
+  // ==========================================
+  // CLOSE MODALS IF PERMISSIONS ARE REVOKED
+  // ==========================================
 
-					<Button
-						type="button"
-						onClick={openAddModal}
-						className="inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3">
-						<UserPlus size={18} />
-						Add Employee
-					</Button>
-				</section>
+  useEffect(() => {
+    if (
+      modalOpen &&
+      (selectedEmployee ? !canEditEmployee : !canCreateEmployee)
+    ) {
+      setModalOpen(false);
+      setSelectedEmployee(null);
+    }
 
-				{/* ================================== */}
-				{/* SUMMARY CARDS */}
-				{/* ================================== */}
+    if (permissionModalOpen && !canAssignPermissions) {
+      setPermissionModalOpen(false);
+      setPermissionEmployee(null);
+    }
+  }, [
+    modalOpen,
+    selectedEmployee,
+    permissionModalOpen,
+    canCreateEmployee,
+    canEditEmployee,
+    canAssignPermissions,
+  ]);
 
-				<section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-					{summaryCards.map((card) => {
-						const Icon = card.icon;
+  // ==========================================
+  // ACTIVATE / DEACTIVATE EMPLOYEE
+  // ==========================================
 
-						return (
-							<Card
-								key={card.title}
-								className="rounded-2xl p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
-								<div className="flex items-center justify-between gap-4">
-									<div>
-										<p className="text-sm font-medium text-muted-foreground">
-											{card.title}
-										</p>
+  const handleStatusChange = async (employee) => {
+    if (!canToggleStatus) return;
 
-										<h2 className="mt-3 text-3xl font-bold text-card-foreground">
-											{loading ? '—' : card.value}
-										</h2>
-									</div>
+    if (updatingId !== null) return;
 
-									<div className={`shrink-0 rounded-xl p-3 ${card.color}`}>
-										<Icon size={23} />
-									</div>
-								</div>
-							</Card>
-						);
-					})}
-				</section>
+    const employeeId = employee._id || employee.id;
 
-				{/* ================================== */}
-				{/* PAGE ERROR */}
-				{/* ================================== */}
+    if (!employeeId) {
+      setError("Employee ID is missing.");
+      return;
+    }
 
-				{error && (
-					<Alert variant="destructive">
-						<div className="flex items-center justify-between gap-3">
-							<span>{error}</span>
+    const action = employee.isActive ? "deactivate" : "activate";
 
-							<Button
-								type="button"
-								variant="ghost"
-								size="sm"
-								onClick={loadEmployees}
-								disabled={loading}>
-								Retry
-							</Button>
-						</div>
-					</Alert>
-				)}
+    const confirmed = window.confirm(
+      `Are you sure you want to ${action} ${employee.name}?`,
+    );
 
-				{/* ================================== */}
-				{/* EMPLOYEES TABLE COMPONENT */}
-				{/* ================================== */}
+    if (!confirmed) return;
 
-				<EmployeesTable
-					employees={employees}
-					loading={loading}
-					error={error}
-					onRefresh={loadEmployees}
-					onEdit={openEditModal}
-					onToggleStatus={handleStatusChange}
-					updatingId={updatingId}
-					pageSize={PAGE_SIZE}
-				/>
-			</div>
+    try {
+      setUpdatingId(employeeId);
+      setError("");
 
-			{/* ==================================== */}
-			{/* EMPLOYEE MODEL COMPONENT */}
-			{/* ==================================== */}
+      await api(`/employees/${employeeId}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          isActive: !employee.isActive,
+        }),
+      });
 
-			{modalOpen && (
-				<EmployeeModel
-					key={selectedEmployee?._id || selectedEmployee?.id || 'new'}
-					open={modalOpen}
-					initialData={selectedEmployee}
-					onClose={closeModal}
-					onSuccess={loadEmployees}
-				/>
-			)}
-		</>
-	);
+      await loadEmployees();
+    } catch (err) {
+      setError(err?.message || "Unable to update employee status.");
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  // ==========================================
+  // PAGE ACCESS CHECK
+  // ==========================================
+
+  if (!canViewEmployees) {
+    return (
+      <Alert variant="destructive">
+        You do not have permission to access Employee Management.
+      </Alert>
+    );
+  }
+
+  // ==========================================
+  // PAGE UI
+  // ==========================================
+
+  return (
+    <>
+      <div className="space-y-7 pb-8 text-foreground">
+        {/* PAGE HEADER */}
+
+        <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <PageTitle
+              title="Employee Management"
+              description="Manage your workforce, employee accounts and access roles."
+            />
+          </div>
+
+          {/* ADD EMPLOYEE BUTTON */}
+
+          {canCreateEmployee && (
+            <Button
+              type="button"
+              onClick={openAddModal}
+              className="inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3"
+            >
+              <UserPlus size={18} />
+              Add Employee
+            </Button>
+          )}
+        </section>
+
+        {/* SUMMARY CARDS */}
+
+        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {summaryCards.map((card) => {
+            const Icon = card.icon;
+
+            return (
+              <Card
+                key={card.title}
+                className="rounded-2xl p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+              >
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground">
+                      {card.title}
+                    </p>
+
+                    <h2 className="mt-3 text-3xl font-bold text-card-foreground">
+                      {loading ? "—" : card.value}
+                    </h2>
+                  </div>
+
+                  <div className={`shrink-0 rounded-xl p-3 ${card.color}`}>
+                    <Icon size={23} />
+                  </div>
+                </div>
+              </Card>
+            );
+          })}
+        </section>
+
+        {/* PAGE ERROR */}
+
+        {error && (
+          <Alert variant="destructive">
+            <div className="flex items-center justify-between gap-3">
+              <span>{error}</span>
+
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={loadEmployees}
+                disabled={loading}
+              >
+                Retry
+              </Button>
+            </div>
+          </Alert>
+        )}
+
+        {/* EMPLOYEES TABLE */}
+
+        <EmployeesTable
+          employees={employees}
+          loading={loading}
+          error={error}
+          onRefresh={loadEmployees}
+          onEdit={canEditEmployee ? openEditModal : undefined}
+          onAssignPermissions={
+            canAssignPermissions ? openPermissionModal : undefined
+          }
+          onToggleStatus={canToggleStatus ? handleStatusChange : undefined}
+          updatingId={updatingId}
+          pageSize={PAGE_SIZE}
+        />
+      </div>
+
+      {/* ADD / EDIT EMPLOYEE MODAL */}
+
+      {modalOpen &&
+        (selectedEmployee ? canEditEmployee : canCreateEmployee) && (
+          <EmployeeModel
+            key={selectedEmployee?._id || selectedEmployee?.id || "new"}
+            open={modalOpen}
+            initialData={selectedEmployee}
+            onClose={closeModal}
+            onSuccess={loadEmployees}
+          />
+        )}
+
+      {/* ASSIGN PERMISSIONS MODAL */}
+
+      {permissionModalOpen && canAssignPermissions && (
+        <AssignPermissionModel
+          key={permissionEmployee?._id || permissionEmployee?.id}
+          employee={permissionEmployee}
+          open={permissionModalOpen}
+          onClose={closePermissionModal}
+          onSuccess={loadEmployees}
+        />
+      )}
+    </>
+  );
 }

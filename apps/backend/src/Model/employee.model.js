@@ -42,6 +42,12 @@ const employeeSchema = new mongoose.Schema(
       required: true,
     },
 
+    // Employee-level custom permissions
+    permissions: {
+      type: [String],
+      default: null,
+    },
+
     isActive: {
       type: Boolean,
       default: true,

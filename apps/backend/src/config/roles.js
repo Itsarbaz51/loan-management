@@ -13,7 +13,7 @@ export const ROLE_PERMISSIONS = {
   [ROLES.ADMIN]: [
     'dashboard:read',
 
-    // Employee Management 
+    // Employee Management
     'users:create',
     'users:read',
     'users:update',
@@ -43,7 +43,6 @@ export const ROLE_PERMISSIONS = {
     'approval-limits:manage',
     'accounting:configure',
     'reports:read',
-
 
     // Vehicle Management
     'vehicles:read',
@@ -149,6 +148,44 @@ export const ROLE_PERMISSIONS = {
   ],
 };
 
+// export const getRolePermissions = (role) => {
+//   return ROLE_PERMISSIONS[role] || [];
+// };
+
+
+
 export const getRolePermissions = (role) => {
-  return ROLE_PERMISSIONS[role] || [];
+  return [...new Set(ROLE_PERMISSIONS[role] || [])];
+};
+
+
+
+export const getAllPermissions = () => {
+  return [...new Set(Object.values(ROLE_PERMISSIONS).flat())].sort();
+};
+
+
+export const isValidPermission = (permission) => {
+  return getAllPermissions().includes(permission);
+};
+
+
+
+export const getEmployeePermissions = (employee) => {
+  if (!employee) return [];
+
+  if (employee.isActive === false) return [];
+
+
+  if (employee.role === ROLES.ADMIN) {
+    return getRolePermissions(ROLES.ADMIN);
+  }
+
+
+  if (Array.isArray(employee.permissions)) {
+    return [...new Set(employee.permissions)].filter(isValidPermission);
+  }
+
+
+  return getRolePermissions(employee.role);
 };

@@ -56,6 +56,12 @@ const getFullName = (customer) =>
   [customer.firstName, customer.lastName].filter(Boolean).join(" ") ||
   "Unknown Customer";
 
+const loanTypeLabels = {
+  PERSONAL: "Personal Loan",
+  VEHICLE: "Vehicle Loan",
+  GROUP: "Group Loan (JLG)",
+};
+
 // ============================================
 // CUSTOMER TABLE COMPONENT
 // ============================================
@@ -220,6 +226,29 @@ export default function CustomersTable({
               : "—"}
           </span>
         ),
+      },
+
+      // ======================================
+      // LOAN TYPE
+      // ======================================
+
+      {
+        key: "loanType",
+        header: "Loan Type",
+        label: "Loan Type",
+        sortable: true,
+
+        sortValue: (row) => row.loanProductId?.loanType || "",
+
+        render: (row) => {
+          const loanType = row.loanProductId?.loanType;
+
+          return (
+            <span className="whitespace-nowrap text-sm font-semibold text-foreground">
+              {loanTypeLabels[loanType] || loanType || "â€”"}
+            </span>
+          );
+        },
       },
 
       // ======================================

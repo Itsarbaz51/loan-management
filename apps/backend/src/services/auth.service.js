@@ -2,7 +2,8 @@ import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 
 import User from '../Model/employee.model.js';
-import { getRolePermissions } from '../config/roles.js';
+
+import { getEmployeePermissions } from '../config/roles.js';
 
 // ============================================
 // AUTH ERROR
@@ -24,7 +25,9 @@ export const formatUser = (user) => ({
   email: user.email,
   phone: user.phone,
   role: user.role,
-  permissions: getRolePermissions(user.role),
+
+  // Return actual employee permissions
+  permissions: getEmployeePermissions(user),
 });
 
 // ============================================
@@ -51,7 +54,8 @@ const generateAccessToken = (user) => {
 // ============================================
 
 export const login = async ({ identifier, email, password }) => {
-  // Backward compatibility: old email field bhi support hoga.
+  // Backward compatibility
+
   const loginIdentifier = (identifier || email || '').trim();
 
   if (!loginIdentifier || !password) {
@@ -79,6 +83,7 @@ export const login = async ({ identifier, email, password }) => {
   const accessToken = generateAccessToken(user);
 
   user.lastLoginAt = new Date();
+
   await user.save();
 
   return {

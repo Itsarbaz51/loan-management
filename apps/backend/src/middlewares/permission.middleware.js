@@ -1,13 +1,36 @@
-import { getRolePermissions } from '../config/roles.js';
+import { getEmployeePermissions } from '../config/roles.js';
+
+// ============================================
+// PERMISSION AUTHORIZATION MIDDLEWARE
+// ============================================
 
 export const authorize = (...requiredPermissions) => {
   return (req, res, next) => {
+    // ============================================
+    // CHECK AUTHENTICATION
+    // ============================================
+
     if (!req.user) {
       return res.status(401).json({
         success: false,
         message: 'Authentication required',
       });
     }
+
+    // ============================================
+    // CHECK ACCOUNT STATUS
+    // ============================================
+
+    if (!req.user.isActive) {
+      return res.status(403).json({
+        success: false,
+        message: 'Employee account is inactive',
+      });
+    }
+
+    // ============================================
+    // VALIDATE REQUIRED PERMISSIONS
+    // ============================================
 
     if (
       requiredPermissions.length === 0 ||
@@ -21,7 +44,15 @@ export const authorize = (...requiredPermissions) => {
       });
     }
 
-    const permissions = getRolePermissions(req.user.role);
+    // ============================================
+    // GET EFFECTIVE EMPLOYEE PERMISSIONS
+    // ============================================
+
+    const permissions = getEmployeePermissions(req.user);
+
+    // ============================================
+    // CHECK REQUIRED PERMISSIONS
+    // ============================================
 
     const allowed = requiredPermissions.every((permission) =>
       permissions.includes(permission),

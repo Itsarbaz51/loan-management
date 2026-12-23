@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { ROLES } from '../config/roles.js';
+
+import { ROLES, getAllPermissions } from '../config/roles.js';
 
 const employeeRoles = [
   ROLES.LOAN_MANAGER,
@@ -10,6 +11,10 @@ const employeeRoles = [
   ROLES.DISBURSEMENT_OFFICER,
   ROLES.ACCOUNTS_OFFICER,
 ];
+
+// ==========================================
+// CREATE EMPLOYEE VALIDATION
+// ==========================================
 
 export const createEmployeeSchema = z.object({
   body: z.object({
@@ -27,6 +32,10 @@ export const createEmployeeSchema = z.object({
     role: z.enum(employeeRoles),
   }),
 });
+
+// ==========================================
+// EDIT EMPLOYEE VALIDATION
+// ==========================================
 
 export const editEmployeeSchema = z.object({
   body: z
@@ -50,4 +59,30 @@ export const editEmployeeSchema = z.object({
     .refine((data) => Object.keys(data).length > 0, {
       message: 'At least one field is required',
     }),
+});
+
+// ==========================================
+// UPDATE PERMISSIONS VALIDATION
+// ==========================================
+
+export const updateEmployeePermissionsSchema = z.object({
+  params: z.object({
+    id: z.string().regex(/^[a-fA-F0-9]{24}$/, {
+      message: 'Invalid employee ID',
+    }),
+  }),
+
+  body: z
+    .object({
+      permissions: z
+        .array(
+          z
+            .string()
+            .refine((permission) => getAllPermissions().includes(permission), {
+              message: 'Invalid permission',
+            }),
+        )
+        .max(getAllPermissions().length),
+    })
+    .strict(),
 });
